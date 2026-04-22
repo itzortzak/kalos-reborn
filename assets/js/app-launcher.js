@@ -1,0 +1,411 @@
+const CHEERPJ_LOADER_URL = "https://cjrtnc.leaningtech.com/4.3/loader.js";
+
+const APP_STATE = {
+  manifest: null,
+  loaderPromise: null,
+  initialized: false,
+  booting: false,
+  completedSession: false,
+  displayCreated: false,
+  lib: null,
+  helperLib: null,
+  installRoot: "",
+  userDir: "",
+  tmpDir: "",
+  markerPath: "",
+};
+
+function currentBasePath() {
+  const pathname = new URL(".", window.location.href).pathname;
+  if (pathname === "/") return "";
+  return pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+}
+
+function appMountPath(relativePath = "") {
+  const base = currentBasePath();
+  const clean = relativePath.replace(/^\/+/, "");
+  if (!clean) return `/app${base}`;
+  return `/app${base}/${clean}`;
+}
+
+function formatMB(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatPercent(done, total) {
+  if (!total) return "";
+  return `${Math.min(100, Math.round((done / total) * 100))}%`;
+}
+
+function setStatus(text, detail = "") {
+  const line = document.getElementById("status-line");
+  const info = document.getElementById("status-detail");
+  if (line) line.textContent = text;
+  if (info) info.textContent = detail;
+}
+
+function setDiagnostic(content, asHtml = true) {
+  const target = document.getElementById("diagnostic");
+  if (!target) return;
+  if (asHtml) target.innerHTML = content;
+  else target.textContent = content;
+}
+
+function setProgress(done, total) {
+  const wrap = document.querySelector(".progress");
+  const bar = document.getElementById("progress-bar");
+  if (wrap) wrap.classList.remove("indeterminate");
+  const percent = total > 0 ? Math.max(0, Math.min(100, (done / total) * 100)) : 0;
+  if (bar) bar.style.width = `${percent}%`;
+}
+
+function setProgressIndeterminate(active) {
+  const wrap = document.querySelector(".progress");
+  const bar = document.getElementById("progress-bar");
+  if (!wrap || !bar) return;
+  if (active) {
+    wrap.classList.add("indeterminate");
+    bar.style.width = "38%";
+  } else {
+    wrap.classList.remove("indeterminate");
+  }
+}
+
+function setButtons({ launchDisabled, reinstallDisabled }) {
+  const launch = document.getElementById("launch-button");
+  const reinstall = document.getElementById("reinstall-button");
+  if (typeof launchDisabled === "boolean" && launch) launch.disabled = launchDisabled;
+  if (typeof reinstallDisabled === "boolean" && reinstall) reinstall.disabled = reinstallDisabled;
+}
+
+function removePlaceholder() {
+  const placeholder = document.querySelector("#display .placeholder");
+  if (placeholder) placeholder.remove();
+}
+
+async function fetchManifest() {
+  if (!APP_STATE.manifest) {
+    const response = await fetch("assets/data/runtime-manifest.json", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`Manifest HTTP ${response.status}`);
+    }
+    APP_STATE.manifest = await response.json();
+  }
+  return APP_STATE.manifest;
+}
+
+async function ensureLoader(silent = false) {
+  if (typeof window.cheerpjInit === "function") return;
+  if (APP_STATE.loaderPromise) return APP_STATE.loaderPromise;
+
+  if (!silent) {
+    setStatus("Φόρτωση Java runtime…", "Το CheerpJ loader φορτώνεται μόνο όταν ζητηθεί από τον χρήστη.");
+    setProgressIndeterminate(true);
+  }
+
+  APP_STATE.loaderPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[data-kalos-cheerpj="1"]`);
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("CheerpJ loader failed to load")), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = CHEERPJ_LOADER_URL;
+    script.async = true;
+    script.dataset.kalosCheerpj = "1";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Αδυναμία φόρτωσης του CheerpJ loader."));
+    document.head.appendChild(script);
+  });
+
+  return APP_STATE.loaderPromise;
+}
+
+function prewarmLoader() {
+  ensureLoader(true).catch(() => {});
+}
+
+async function initCheerpJ() {
+  if (APP_STATE.initialized) return;
+
+  const manifest = await fetchManifest();
+  await ensureLoader(false);
+
+  const installRoot = `/files/${manifest.installVersion}`;
+  const userDir = `${installRoot}/runtime`;
+  const tmpDir = `${installRoot}/tmp`;
+
+  setStatus("Αρχικοποίηση περιβάλλοντος Java…", "Δημιουργία εικονικού filesystem και φόρτωση των βασικών Java βιβλιοθηκών.");
+  setProgressIndeterminate(true);
+
+  await cheerpjInit({
+    version: 8,
+    status: "default",
+    clipboardMode: "permission",
+    javaProperties: [
+      `user.dir=${userDir}`,
+      `java.io.tmpdir=${tmpDir}`,
+    ],
+  });
+
+  APP_STATE.lib = await cheerpjRunLibrary("");
+  APP_STATE.helperLib = await cheerpjRunLibrary(appMountPath(manifest.helperJarPath));
+  APP_STATE.installRoot = installRoot;
+  APP_STATE.userDir = userDir;
+  APP_STATE.tmpDir = tmpDir;
+  APP_STATE.markerPath = `${installRoot}/.seed-version`;
+  APP_STATE.initialized = true;
+}
+
+async function getFileApis() {
+  const Files = await APP_STATE.lib.java.nio.file.Files;
+  const Paths = await APP_STATE.lib.java.nio.file.Paths;
+  return { Files, Paths };
+}
+
+async function getSeedInstaller() {
+  return APP_STATE.helperLib.org.kalosreborn.SeedInstaller;
+}
+
+async function hasCompleteInstall() {
+  try {
+    const manifest = await fetchManifest();
+    const SeedInstaller = await getSeedInstaller();
+    const { Files, Paths } = await getFileApis();
+
+    const markerOk = await SeedInstaller.isInstalled(APP_STATE.markerPath, manifest.installVersion);
+    if (!markerOk) return false;
+
+    const dbConf = await Paths.get(`${APP_STATE.userDir}/db.conf`);
+    const jarFile = await Paths.get(`${APP_STATE.userDir}/kalos.jar`);
+    const libJar = await Paths.get(`${APP_STATE.userDir}/lib/bibliotecas.jar`);
+
+    const dbOk = await Files.exists(dbConf);
+    const jarOk = await Files.exists(jarFile);
+    const libOk = await Files.exists(libJar);
+
+    return Boolean(markerOk && dbOk && jarOk && libOk);
+  } catch (error) {
+    console.warn("Install check failed:", error);
+    return false;
+  }
+}
+
+async function fetchBinaryWithProgress(url, onProgress) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Seed HTTP ${response.status}`);
+  }
+
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const buffer = new Uint8Array(await response.arrayBuffer());
+    if (onProgress) onProgress(buffer.byteLength, total || buffer.byteLength);
+    return buffer;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      received += value.byteLength;
+      if (onProgress) onProgress(received, total);
+    }
+  }
+
+  const output = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return output;
+}
+
+async function installSeed(forceInstall = false) {
+  const manifest = await fetchManifest();
+
+  if (!forceInstall && await hasCompleteInstall()) {
+    setProgress(manifest.fileCount, manifest.fileCount);
+    setStatus("Το Kalós είναι ήδη εγκατεστημένο στον browser.", "Χρησιμοποιείται το τοπικό runtime του προηγούμενου επιτυχούς launch.");
+    setDiagnostic(
+      `<div class="small">Βρέθηκε ολοκληρωμένη τοπική εγκατάσταση του <strong>${manifest.installVersion}</strong>. Οι επόμενες εκκινήσεις παρακάμπτουν τη λήψη του seed και ξεκινούν από τα ήδη αποθηκευμένα αρχεία.</div>`
+    );
+    return false;
+  }
+
+  const SeedInstaller = await getSeedInstaller();
+
+  if (forceInstall) {
+    setStatus("Καθαρή επανεγκατάσταση…", "Διαγράφεται η παλαιά τοπική εγκατάσταση πριν από τη νέα αποσυμπίεση.");
+    setProgressIndeterminate(true);
+    await SeedInstaller.deleteRecursively(APP_STATE.installRoot);
+  }
+
+  setDiagnostic(
+    `<div class="small">Η optimized έκδοση κατεβάζει ένα ενιαίο συμπιεσμένο runtime seed αντί για εκατοντάδες επιμέρους requests. Μετά την πρώτη επιτυχημένη εγκατάσταση, το runtime μένει στον browser και επαναχρησιμοποιείται.</div>`
+  );
+
+  let lastDownloaded = 0;
+  setStatus(
+    "Λήψη συμπιεσμένου runtime seed…",
+    `Μεταφέρονται ${formatMB(manifest.seedCompressedBytes)} αντί για ${formatMB(manifest.totalBytes)} raw runtime.`
+  );
+
+  const seedBytes = await fetchBinaryWithProgress(manifest.seedArchive, (done, total) => {
+    lastDownloaded = done;
+    if (total > 0) {
+      setProgress(done, total);
+      setStatus(
+        "Λήψη συμπιεσμένου runtime seed…",
+        `${formatMB(done)} από ${formatMB(total)} · ${formatPercent(done, total)}`
+      );
+    } else {
+      setProgressIndeterminate(true);
+      setStatus(
+        "Λήψη συμπιεσμένου runtime seed…",
+        `Μεταφέρθηκαν ${formatMB(done)} μέχρι στιγμής.`
+      );
+    }
+  });
+
+  cheerpOSAddStringFile("/str/runtime-seed.zip", seedBytes);
+
+  setStatus(
+    "Τοπική εγκατάσταση του runtime…",
+    `Αποσυμπίεση ${manifest.fileCount} αρχείων (${formatMB(manifest.totalBytes)}) στο persistent storage του browser.`
+  );
+  setProgressIndeterminate(true);
+
+  const resultText = await SeedInstaller.extractZip(
+    "/str/runtime-seed.zip",
+    APP_STATE.userDir,
+    APP_STATE.markerPath,
+    manifest.installVersion,
+    true
+  );
+
+  if (typeof cheerpOSRemoveStringFile === "function") {
+    try {
+      cheerpOSRemoveStringFile("/str/runtime-seed.zip");
+    } catch (error) {
+      console.warn("Unable to remove /str/runtime-seed.zip:", error);
+    }
+  }
+
+  const result = JSON.parse(String(resultText));
+  setProgress(manifest.fileCount, manifest.fileCount);
+  setStatus(
+    "Η τοπική εγκατάσταση ολοκληρώθηκε.",
+    `Εγκαταστάθηκαν ${result.files} αρχεία. Πρώτη λήψη: ${formatMB(lastDownloaded || manifest.seedCompressedBytes)}.`
+  );
+  return true;
+}
+
+async function launchKalos(forceInstall = false) {
+  if (APP_STATE.booting || APP_STATE.completedSession) return;
+
+  APP_STATE.booting = true;
+  setButtons({ launchDisabled: true, reinstallDisabled: true });
+
+  try {
+    const manifest = await fetchManifest();
+    await initCheerpJ();
+    await installSeed(forceInstall);
+
+    removePlaceholder();
+    if (!APP_STATE.displayCreated) {
+      cheerpjCreateDisplay(-1, -1, document.getElementById("display"));
+      APP_STATE.displayCreated = true;
+    }
+
+    const classpath = manifest.mainClasspath
+      .map((item) => `${APP_STATE.userDir}/${item.replace(/^\/+/, "")}`)
+      .join(":");
+
+    setStatus(
+      "Εκκίνηση της πλήρους εφαρμογής Kalós 4.15…",
+      "Η εφαρμογή ανοίγει από το τοπικά εγκατεστημένο runtime του browser."
+    );
+    setProgressIndeterminate(true);
+    setDiagnostic(
+      `<div class="small">Η συνεδρία τρέχει τώρα από τα τοπικά αρχεία του browser. Για εξαγωγές αρχείων μέσα από το Kalós χρησιμοποιήστε τον φάκελο <code>/files/downloads/</code>.</div>`
+    );
+
+    const exitCode = await cheerpjRunMain(manifest.mainClass, classpath);
+
+    APP_STATE.completedSession = true;
+    setProgressIndeterminate(false);
+    setStatus("Η εφαρμογή τερματίστηκε.", exitCode === 0 ? "Ανανεώστε τη σελίδα για νέα εκτέλεση." : `Exit code ${exitCode}.`);
+    setDiagnostic(
+      `<div class="small">Η συνεδρία του Kalós έκλεισε. Για νέα εκτέλεση ανανεώστε τη σελίδα. Η τοπική εγκατάσταση παραμένει αποθηκευμένη στον browser.</div>`
+    );
+  } catch (error) {
+    console.error(error);
+    APP_STATE.booting = false;
+    setButtons({ launchDisabled: false, reinstallDisabled: false });
+    setProgressIndeterminate(false);
+    setStatus("Η εκκίνηση απέτυχε.", "Δείτε τις οδηγίες διάγνωσης παρακάτω.");
+    setDiagnostic(
+      `<div class="alert"><strong>Πιθανή αιτία:</strong> ${String(error && error.message ? error.message : error)}<br/>` +
+      `Ελέγξτε ότι η σελίδα τρέχει μέσω HTTPS/GitHub Pages, ότι ο browser επιτρέπει τη φόρτωση του <code>${CHEERPJ_LOADER_URL}</code>, ` +
+      `και ότι υπάρχει αρκετός διαθέσιμος χώρος για περίπου ${formatMB((APP_STATE.manifest && APP_STATE.manifest.totalBytes) || 0)} τοπικών δεδομένων.</div>`
+    );
+    return;
+  }
+
+  APP_STATE.booting = false;
+  setButtons({ launchDisabled: true, reinstallDisabled: true });
+}
+
+async function initAppPage() {
+  const launchButton = document.getElementById("launch-button");
+  const reinstallButton = document.getElementById("reinstall-button");
+  if (!launchButton || !reinstallButton) return;
+
+  launchButton.addEventListener("click", () => launchKalos(false));
+  reinstallButton.addEventListener("click", () => launchKalos(true));
+
+  ["mouseenter", "focus", "touchstart"].forEach((eventName) => {
+    launchButton.addEventListener(eventName, prewarmLoader, { once: true, passive: true });
+    reinstallButton.addEventListener(eventName, prewarmLoader, { once: true, passive: true });
+  });
+
+  try {
+    const manifest = await fetchManifest();
+    const savings = manifest.totalBytes > 0
+      ? Math.round((1 - (manifest.seedCompressedBytes / manifest.totalBytes)) * 100)
+      : 0;
+
+    const installSize = document.getElementById("install-size");
+    const seedSize = document.getElementById("seed-size");
+
+    if (installSize) {
+      installSize.textContent = `${manifest.fileCount} αρχεία / ${formatMB(manifest.totalBytes)}`;
+    }
+    if (seedSize) {
+      seedSize.textContent = `${formatMB(manifest.seedCompressedBytes)} (${savings}% μικρότερη πρώτη μεταφορά)`;
+    }
+
+    setStatus("Έτοιμο για εκκίνηση.", "Το Java runtime φορτώνεται μόνο όταν πατήσετε «Εκκίνηση πλήρους Kalós».");
+    setProgress(0, 1);
+    setDiagnostic(
+      `<div class="small">Η σελίδα παραμένει ελαφριά στην αρχική φόρτωση. Ο Java loader και το συμπιεσμένο runtime seed ζητούνται μόνο κατά την πρώτη πραγματική εκκίνηση της εφαρμογής.</div>`
+    );
+  } catch (error) {
+    console.error(error);
+    setStatus("Αποτυχία ανάγνωσης manifest.", "Λείπει ή δεν διαβάζεται το αρχείο runtime-manifest.json.");
+    setDiagnostic(
+      `<div class="alert"><strong>Σφάλμα manifest:</strong> ${String(error && error.message ? error.message : error)}</div>`
+    );
+  }
+}
+
+document.addEventListener("DOMContentLoaded", initAppPage);

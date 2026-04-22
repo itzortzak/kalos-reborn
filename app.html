@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kalos reborn · πλήρης εφαρμογή</title>
+  <meta name="description" content="Βελτιστοποιημένη εκκίνηση της πλήρους εφαρμογής Kalós 4.15 μέσα στον browser.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="preconnect" href="https://cjrtnc.leaningtech.com" crossorigin>
+</head>
+<body class="app-shell">
+  <div class="app-page">
+    <header class="app-toolbar">
+      <div class="inner wrap">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">K</span>
+          <span>kalos reborn</span>
+        </a>
+        <div class="app-toolbar-actions">
+          <a class="button secondary" href="index.html">Αρχική</a>
+          <a class="button secondary" href="manual.html">Manual</a>
+          <button class="button primary" type="button" id="launch-button">Εκκίνηση πλήρους Kalós</button>
+          <button class="button ghost" type="button" id="reinstall-button">Καθαρή επανεγκατάσταση</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <aside class="app-side">
+        <section class="app-card">
+          <h2>Τι κάνει αυτή η σελίδα</h2>
+          <p>Εκκινεί το αυθεντικό <strong>Kalós 4.15</strong> μέσα στον browser, αλλά με ελαφρύτερη πρώτη φόρτωση. Η σελίδα δεν φορτώνει αυτόματα τον Java runtime. Όταν ζητηθεί η εκκίνηση, γίνεται μία μόνο λήψη συμπιεσμένου <em>runtime seed</em>, το οποίο εγκαθίσταται στο persistent storage του browser και επαναχρησιμοποιείται στις επόμενες συνεδρίες.</p>
+          <div class="status-box">
+            <div class="status-line" id="status-line">Ανάγνωση manifest…</div>
+            <div class="small" id="status-detail"></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" id="progress-bar"></div>
+            </div>
+          </div>
+          <p class="small" style="margin-top:.8rem">
+            Πρώτη λήψη: <strong id="seed-size">—</strong><br>
+            Τοπική εγκατάσταση μετά την αποσυμπίεση: <strong id="install-size">—</strong>
+          </p>
+        </section>
+
+        <section class="app-card">
+          <h2>Χρήσιμες οδηγίες</h2>
+          <ul>
+            <li>Η σελίδα μένει ελαφριά στην πρώτη επίσκεψη και ο Java loader φορτώνεται μόνο όταν τον χρειαστείτε.</li>
+            <li>Μετά την πρώτη επιτυχημένη εγκατάσταση, το πλήρες runtime του Kalós παραμένει στον browser και οι επόμενες εκκινήσεις παρακάμπτουν τη νέα λήψη του seed.</li>
+            <li>Για εξαγωγές αρχείων από την ίδια την εφαρμογή, επιλέξτε ως προορισμό τον εικονικό φάκελο <code>/files/downloads/</code>.</li>
+            <li>Αν η εφαρμογή δεν ανοίξει σωστά, χρησιμοποιήστε το κουμπί «Καθαρή επανεγκατάσταση» για να ξαναγραφτεί το τοπικό runtime από την αρχή.</li>
+          </ul>
+        </section>
+
+        <section class="app-card">
+          <h2>Διάγνωση</h2>
+          <div id="diagnostic" class="small">
+            Το CheerpJ loader και το συμπιεσμένο runtime seed θα φορτωθούν μόνο όταν ζητηθεί η πλήρης εκκίνηση της εφαρμογής.
+          </div>
+        </section>
+      </aside>
+
+      <section id="display" aria-label="Περιοχή εμφάνισης εφαρμογής">
+        <div class="placeholder">
+          <div>
+            <p><strong>Η αυθεντική εφαρμογή Kalós θα εμφανιστεί εδώ.</strong></p>
+            <p class="small">Κατά την πρώτη πραγματική εκκίνηση θα γίνει λήψη του συμπιεσμένου runtime seed και στη συνέχεια θα ανοίξει η Java/Swing εφαρμογή.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/js/app-launcher.js" defer></script>
+</body>
+</html>

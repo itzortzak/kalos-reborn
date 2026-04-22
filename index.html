@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kalos reborn</title>
+  <meta name="description" content="kalos reborn: GitHub Pages έκδοση του Kalós 4.15 με πλήρη browser launch της αρχικής εφαρμογής και ενσωματωμένο λεξικογραφικό preview.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Μετάβαση στο κύριο περιεχόμενο</a>
+<header class="site-header">
+  <div class="wrap inner">
+    <a class="brand" href="index.html" aria-label="kalos reborn">
+      <span class="brand-mark">K</span>
+      <span>kalos reborn</span>
+    </a>
+    <nav class="nav" aria-label="Κύρια πλοήγηση">
+      <a href="app.html">Πλήρης εφαρμογή</a>
+      <a href="#lexicon">Γρήγορο λεξικό</a>
+      <a href="#about">Τι περιλαμβάνει</a>
+      <a href="#history">Ιστορία</a>
+      <a href="manual.html">Manual</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">GitHub Pages browser edition</span>
+        <h1>kalos reborn</h1>
+        <p class="lead">Η παρούσα έκδοση μεταφέρει το <em>Kalós 4.15</em> σε μορφή GitHub Pages, χωρίς να αφαιρεί το αρχικό περιεχόμενο της εφαρμογής. Περιλαμβάνει browser launch της αυθεντικής Java/Swing έκδοσης, το ενσωματωμένο τοπικό database corpus της εφαρμογής, το original help/manual, καθώς και ένα γρήγορο λεξικογραφικό preview για άμεση αναζήτηση λημμάτων από την αρχική βάση.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="app.html">Εκκίνηση πλήρους Kalós</a>
+          <a class="button secondary" href="#lexicon">Γρήγορη αναζήτηση</a>
+          <a class="button ghost" href="manual.html">Άνοιγμα manual</a>
+        </div>
+        <div class="stats">
+          <div class="stat-card"><strong>25.133</strong><span>λεξικογραφικές εγγραφές</span></div>
+<div class="stat-card"><strong>75.231</strong><span>σημασιολογικά λήμματα στο εξαγόμενο index</span></div>
+<div class="stat-card"><strong>11.772</strong><span>ρήματα</span></div>
+<div class="stat-card"><strong>8.274</strong><span>ουσιαστικά</span></div>
+        </div>
+      </div>
+
+      <aside class="hero-card">
+        <img src="runtime/img/morphologicalAnalysisWithResults.jpg" alt="Στιγμιότυπο του Kalós από το bundled help">
+        <div class="hero-meta">
+          <div><strong>4.15</strong><span>το preserved desktop build που ενσωματώνεται σε αυτή την έκδοση</span></div>
+          <div><strong>Browser</strong><span>εκτέλεση της αρχικής Swing εφαρμογής μέσα σε σελίδα GitHub Pages</span></div>
+          <div><strong>Πλήρες corpus</strong><span>όλο το πακέτο δεδομένων της ανεβασμένης έκδοσης διατηρείται στο site</span></div>
+          <div><strong>Quick preview</strong><span>client-side λεξικογραφικό index για γρήγορη προεπισκόπηση λημμάτων</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="lexicon">
+    <div class="wrap">
+      <span class="eyebrow">Quick lexical preview</span>
+      <h2>Γρήγορη λεξικογραφική αναζήτηση</h2>
+      <p>Το πάνελ αυτό δεν αντικαθιστά την πλήρη εφαρμογή. Παρέχει, ωστόσο, άμεση πρόσβαση στο εξαγμένο λεξικό του Kalós με αναζήτηση σε ελληνικούς χαρακτήρες ή σε Beta Code, επιλογή θέσης συμβολοσειράς και διαφορετικές βαθμίδες ανοχής ως προς διακριτικά και ποσότητα φωνηέντων.</p>
+
+      <div class="panel search-shell">
+        <form id="lexicon-search-form">
+          <div class="search-controls">
+            <div class="field">
+              <label for="lexicon-query">Λήμμα ή τύπος</label>
+              <input id="lexicon-query" type="text" placeholder="π.χ. παιδεύω ή PAIDEU/W">
+            </div>
+            <div class="field">
+              <label for="location-mode">Θέση συμβολοσειράς</label>
+              <select id="location-mode">
+                <option value="beginning">Αρχή</option>
+                <option value="middle">Μέση</option>
+                <option value="end">Τέλος</option>
+                <option value="exact">Ακριβές</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ignore-mode">Αγνόηση</label>
+              <select id="ignore-mode">
+                <option value="all">Όλα τα διακριτικά</option>
+                <option value="longshort">Μόνο μακρά/βραχέα</option>
+                <option value="nothing">Καμία αγνόηση</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="checkbox-panel">
+            <label>Μέρη του λόγου</label>
+            <div class="checkbox-grid">
+              <label><input type="checkbox" name="pos" value="VER" checked> <span>Ρήματα (11772)</span></label>
+<label><input type="checkbox" name="pos" value="SUS" checked> <span>Ουσιαστικά (8274)</span></label>
+<label><input type="checkbox" name="pos" value="ADJ" checked> <span>Επίθετα (3220)</span></label>
+<label><input type="checkbox" name="pos" value="ADV" checked> <span>Επιρρήματα (1093)</span></label>
+<label><input type="checkbox" name="pos" value="ART" checked> <span>Άρθρα (135)</span></label>
+<label><input type="checkbox" name="pos" value="PPE" checked> <span>Προσωπικές αντωνυμίες (282)</span></label>
+<label><input type="checkbox" name="pos" value="PREF" checked> <span>Ανακλαστικές αντωνυμίες (73)</span></label>
+<label><input type="checkbox" name="pos" value="PREL" checked> <span>Αναφορικές αντωνυμίες (124)</span></label>
+<label><input type="checkbox" name="pos" value="PRINT" checked> <span>Ερωτηματικές αντωνυμίες (24)</span></label>
+<label><input type="checkbox" name="pos" value="PRONINDEF" checked> <span>Αόριστες αντωνυμίες (12)</span></label>
+<label><input type="checkbox" name="pos" value="CONJ" checked> <span>Σύνδεσμοι (86)</span></label>
+<label><input type="checkbox" name="pos" value="PREP" checked> <span>Προθέσεις (19)</span></label>
+<label><input type="checkbox" name="pos" value="INTERJ" checked> <span>Επιφωνήματα (19)</span></label>
+            </div>
+          </div>
+
+          <div class="search-actions">
+            <button class="button primary" type="submit">Αναζήτηση</button>
+            <button class="button secondary" type="button" id="lexicon-reset">Καθαρισμός</button>
+            <a class="button ghost" href="app.html">Μετάβαση στην πλήρη εφαρμογή</a>
+          </div>
+        </form>
+
+        <div id="search-summary" class="search-summary">Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
+        <div id="search-results" class="results" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="wrap">
+      <span class="eyebrow">Scope</span>
+      <h2>Τι περιλαμβάνει η παρούσα έκδοση</h2>
+      <div class="grid-3">
+        <article class="feature">
+          <div class="kicker">Πλήρης εφαρμογή</div>
+          <h3>Browser launch του original Kalós</h3>
+          <p>Η σελίδα <a href="app.html">app.html</a> εκκινεί την αυθεντική έκδοση 4.15 της εφαρμογής μέσα στον browser, αλλά σε optimized μορφή. Η αρχική σελίδα δεν φορτώνει αυτόματα τον Java runtime· όταν ζητηθεί εκκίνηση, κατεβαίνει ένα ενιαίο συμπιεσμένο runtime seed, εγκαθίσταται μία φορά στο persistent storage του browser και επαναχρησιμοποιείται στις επόμενες συνεδρίες.</p>
+        </article>
+        <article class="feature">
+          <div class="kicker">Ενσωματωμένο περιεχόμενο</div>
+          <h3>Όλο το uploaded πακέτο Kalós</h3>
+          <p>Το site ενσωματώνει ολόκληρο το uploaded payload του Kalós — <code>kalos.jar</code>, βιβλιοθήκη εξαρτήσεων, αρχεία βάσης <code>.koi</code>, Jasper report templates, γραμματοσειρές, help assets και συνοδευτικούς πόρους — μέσα σε συμπιεσμένο runtime seed για την πλήρη εφαρμογή και σε preserved raw help assets για το manual. Με άλλα λόγια, η GitHub Pages έκδοση δεν είναι mock-up· είναι wrapper-preservation edition του αρχικού πακέτου.</p>
+        </article>
+        <article class="feature">
+          <div class="kicker">Fallback access</div>
+          <h3>Quick lexical preview χωρίς launch</h3>
+          <p>Για ταχείες αναζητήσεις παρέχεται επιπλέον ένα lightweight client-side lexical index από την αρχική βάση. Έτσι, ο χρήστης μπορεί να κάνει άμεσο lexical browsing ακόμη και πριν ανοίξει την πλήρη Swing εφαρμογή.</p>
+        </article>
+      </div>
+
+      <div class="grid-2" style="margin-top:1rem">
+        <div class="note">
+          <strong>Σημείωση λειτουργίας.</strong> Κατά την πρώτη εκκίνηση της πλήρους εφαρμογής, ο browser αποθηκεύει τοπικά περίπου 67.8 MB δεδομένων Kalós μετά από μία συμπιεσμένη αρχική λήψη περίπου 17.5 MB. Για εξαγωγές αρχείων από την ίδια την εφαρμογή, ο ασφαλέστερος προορισμός είναι ο εικονικός φάκελος <code>/files/downloads/</code> μέσα στα file choosers του runtime.
+        </div>
+        <div class="note">
+          <strong>Αρχιτεκτονική.</strong> Η λύση είναι απολύτως στατική ως προς το hosting: HTML, CSS, JavaScript και τα αυθεντικά αρχεία της εφαρμογής. Δεν απαιτείται server-side code. Η εκτέλεση της Java/Swing εφαρμογής γίνεται client-side στον browser μέσω εξωτερικού runtime loader.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">Recovered interface</span>
+      <h2>Σωζόμενα στιγμιότυπα από το bundled help</h2>
+      <div class="screens">
+        <figure class="screen-card">
+          <img src="runtime/img/morphologicalAnalysis.jpg" alt="Morphological Analysis help image">
+          <figcaption class="caption">Μορφολογική ανάλυση με αναγνώριση τύπων και επιστροφή στο λεξικό λήμμα.</figcaption>
+        </figure>
+        <figure class="screen-card">
+          <img src="runtime/img/browseInflection.jpg" alt="Browse inflection help image">
+          <figcaption class="caption">Περιήγηση σε κλιτικούς πίνακες, συμπεριλαμβανομένων ρημάτων, ουσιαστικών και επιθέτων.</figcaption>
+        </figure>
+        <figure class="screen-card">
+          <img src="runtime/img/moreChartTypes.jpg" alt="More chart types help image">
+          <figcaption class="caption">Πρόσθετοι πίνακες για άρθρα, αντωνυμίες, προθέσεις, συνδέσμους και συναφή μορφολογικά σύνολα.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="history">
+    <div class="wrap">
+      <span class="eyebrow">Software history</span>
+      <h2>Σύντομη ιστορία του Kalós</h2>
+      <div class="timeline">
+        <article>
+          <span class="year">2004</span>
+          <p>Το <em>KALÓS 2.9</em> καταγράφεται δημόσια στο NT Blog του Mark Goodacre. Η σχετική ανάρτηση επισημαίνει «dramatic overhaul of the morphological analysis» και αναφέρει ότι η έκδοση διέθετε πλέον κανονικό Windows setup.</p>
+        </article>
+        <article>
+          <span class="year">2007–2015</span>
+          <p>Το επίσημο site <span class="mono">kalos-software.com</span> καταγράφεται από το Internet Archive ως χώρος διάθεσης και τεκμηρίωσης του λογισμικού. Σε σωζόμενο snapshot της σελίδας downloads εμφανίζεται το <em>kalos-4.15.zip</em> με ημερομηνία 15 May 2015 και αντίστοιχο Windows setup.</p>
+        </article>
+        <article>
+          <span class="year">2019</span>
+          <p>Η καταχώριση του Digital Classicist Wiki σημειώνει ότι ο επίσημος σύνδεσμος του Kalós ήταν πλέον νεκρός και συνοψίζει το λογισμικό ως εργαλείο που ξεκίνησε ως Greek verb conjugator και επεκτάθηκε σε ουσιαστικά και λοιπές λειτουργίες.</p>
+        </article>
+        <article>
+          <span class="year">2021</span>
+          <p>Ο Nathaniel J. Erickson επανέφερε το ενδιαφέρον για το πρόγραμμα περιγράφοντάς το ως «long-lost friend» και τονίζοντας ότι η σπουδαιότερη ιδιαιτερότητά του ήταν η παραγωγή πλήρων παραδειγμάτων και paradigms, ιδίως εκεί όπου τα περισσότερα εργαλεία περιορίζονταν σε parsing μεμονωμένων τύπων.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">Primary sources</span>
+      <h2>Πηγές για την ιστορία και την τεκμηρίωση</h2>
+      <div class="sources">
+        <article class="source-card">
+          <div class="kicker">2004 release note trail</div>
+          <p><a href="https://ntweblog.blogspot.com/2004/09/kalos-29.html" target="_blank" rel="noopener">Mark Goodacre, “KALOS 2.9”</a></p>
+        </article>
+        <article class="source-card">
+          <div class="kicker">Archived downloads</div>
+          <p><a href="https://web.archive.org/web/20161118063037/http://www.kalos-software.com:80/downloads.php" target="_blank" rel="noopener">Internet Archive snapshot of the Kalós downloads page</a></p>
+        </article>
+        <article class="source-card">
+          <div class="kicker">Later retrospective</div>
+          <p><a href="https://ntgreeketal.com/2021/02/13/kalos-software-a-long-lost-friend/" target="_blank" rel="noopener">Nathaniel J. Erickson, “Kalós software: a long-lost friend”</a></p>
+        </article>
+        <article class="source-card">
+          <div class="kicker">Catalog entry</div>
+          <p><a href="https://wiki.digitalclassicist.org/Kalos" target="_blank" rel="noopener">Digital Classicist Wiki: Kalos</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><strong>kalos reborn</strong> είναι preservation-oriented GitHub Pages έκδοση που δίνει πρόσβαση τόσο στο αυθεντικό πακέτο Kalós 4.15 όσο και σε ελαφρύτερα helper layers για γρήγορη χρήση. Για την πλήρη εμπειρία χρησιμοποιήστε την σελίδα <a href="app.html">Πλήρης εφαρμογή</a>, η οποία πλέον χρησιμοποιεί lazy loading για το Java runtime και συμπιεσμένο local seed για αισθητά ελαφρύτερη πρώτη φόρτωση.</p>
+  </div>
+</footer>
+
+<script src="assets/js/search.js" defer></script>
+</body>
+</html>
