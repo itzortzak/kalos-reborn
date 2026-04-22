@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kalos reborn · πλήρης εφαρμογή</title>
+  <meta name="description" content="Εκκίνηση της πλήρους εφαρμογής Kalós 4.15 μέσα στον browser.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="https://cjrtnc.leaningtech.com/4.3/loader.js"></script>
+</head>
+<body class="app-shell">
+  <div class="app-page">
+    <header class="app-toolbar">
+      <div class="inner wrap">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">K</span>
+          <span>kalos reborn</span>
+        </a>
+        <div class="app-toolbar-actions">
+          <a class="button secondary" href="index.html">Αρχική</a>
+          <a class="button secondary" href="manual.html">Manual</a>
+          <button class="button primary" type="button" id="launch-button">Εκκίνηση πλήρους Kalós</button>
+          <button class="button ghost" type="button" id="reinstall-button">Επαναφορά τοπικής εγκατάστασης</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <aside class="app-side">
+        <section class="app-card">
+          <h2>Τι κάνει αυτή η σελίδα</h2>
+          <p>Εκκινεί το αυθεντικό <strong>Kalós 4.15</strong> μέσα στον browser. Κατά την πρώτη φόρτωση αντιγράφει τα αρχεία δεδομένων, τα templates και τα βοηθητικά resources στο persistent storage του browser και κατόπιν ανοίγει την αρχική Java/Swing εφαρμογή.</p>
+          <div class="status-box">
+            <div class="status-line" id="status-line">Ανάγνωση manifest…</div>
+            <div class="small" id="status-detail"></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" id="progress-bar"></div>
+            </div>
+          </div>
+          <p class="small" style="margin-top:.8rem">Όγκος τοπικής εγκατάστασης: <strong id="install-size">—</strong></p>
+        </section>
+
+        <section class="app-card">
+          <h2>Χρήσιμες οδηγίες</h2>
+          <ul>
+            <li>Η πρώτη εκκίνηση είναι η πιο αργή, επειδή γίνεται τοπική εγκατάσταση των εξωτερικών αρχείων του Kalós.</li>
+            <li>Για εξαγωγές αρχείων από την ίδια την εφαρμογή, επιλέξτε ως προορισμό τον εικονικό φάκελο <code>/files/downloads/</code>.</li>
+            <li>Αν η εφαρμογή δεν ανοίξει, χρησιμοποιήστε το κουμπί «Επαναφορά τοπικής εγκατάστασης» ή καθαρίστε τα site data του browser.</li>
+          </ul>
+        </section>
+
+        <section class="app-card">
+          <h2>Διάγνωση</h2>
+          <div id="diagnostic" class="small">
+            Η σελίδα έχει ρυθμιστεί ώστε να εκκινεί αυτόματα το Kalós. Αν προτιμάτε, μπορείτε να χρησιμοποιήσετε και το κουμπί χειροκίνητης εκκίνησης.
+          </div>
+        </section>
+      </aside>
+
+      <section id="display" aria-label="Περιοχή εμφάνισης εφαρμογής">
+        <div class="placeholder">
+          <div>
+            <p><strong>Η αυθεντική εφαρμογή Kalós θα εμφανιστεί εδώ.</strong></p>
+            <p class="small">Αν παραμείνει αυτό το μήνυμα για αρκετή ώρα, ελέγξτε την αριστερή στήλη για μηνύματα εγκατάστασης ή σφάλματος.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/js/app-launcher.js" defer></script>
+</body>
+</html>
