@@ -1,4 +1,3 @@
-
 const TYPE_LABELS = {
   VER: "Ρήμα",
   SUS: "Ουσιαστικό",
@@ -15,162 +14,219 @@ const TYPE_LABELS = {
   PRONINDEF: "Αόριστη αντωνυμία",
 };
 
+const SCRIPT_URL = document.currentScript && document.currentScript.src
+  ? document.currentScript.src
+  : new URL("assets/js/search.js", document.baseURI).href;
+
 const SEARCH_STATE = {
-  data: null,
-  loading: null,
+  worker: null,
+  pending: new Map(),
+  requestId: 0,
   maxResults: 120,
+  workerUrl: new URL("search-worker.js", SCRIPT_URL).href,
+  lexiconUrl: new URL("../../data/lexicon-index.json", SCRIPT_URL).href,
 };
 
-function greekQuery(input) {
-  return /[\u0370-\u03ff\u1f00-\u1fff]/u.test(input);
-}
-
-function normalizeGreek(input, ignoreMode) {
-  let value = (input || "").trim().normalize("NFC");
-  if (ignoreMode === "longshort") {
-    return value.normalize("NFD").replace(/[\u0304\u0306]/gu, "").normalize("NFC");
-  }
-  if (ignoreMode === "all") {
-    return value.normalize("NFD").replace(/[\u0300-\u036f\u1dc0-\u1dff]/gu, "").normalize("NFC");
-  }
-  return value;
-}
-
-function normalizeBeta(input, ignoreMode) {
-  let value = (input || "").trim().toUpperCase();
-  if (ignoreMode === "longshort") {
-    return value.replace(/_/g, "");
-  }
-  if (ignoreMode === "all") {
-    return value.replace(/[^A-Z]/g, "");
-  }
-  return value;
-}
-
-function fieldFor(entry, scriptMode, ignoreMode) {
-  if (scriptMode === "greek") {
-    if (ignoreMode === "all") return entry.un;
-    if (ignoreMode === "longshort") return entry.ul;
-    return entry.u;
-  }
-  if (ignoreMode === "all") return entry.bn;
-  if (ignoreMode === "longshort") return entry.bl;
-  return entry.b;
-}
-
-function matchLocation(haystack, needle, mode) {
-  if (!needle) return false;
-  if (!haystack) return false;
-  if (mode === "exact") return haystack === needle;
-  if (mode === "end") return haystack.endsWith(needle);
-  if (mode === "middle") return haystack.includes(needle);
-  return haystack.startsWith(needle);
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
 }
 
 function meaningsMarkup(entry) {
   const rows = [];
-  if (entry.m.en && entry.m.en.length) rows.push(`<div><strong>EN</strong>: ${entry.m.en.join("; ")}</div>`);
-  if (entry.m.es && entry.m.es.length) rows.push(`<div><strong>ES</strong>: ${entry.m.es.join("; ")}</div>`);
-  if (entry.m.fr && entry.m.fr.length) rows.push(`<div><strong>FR</strong>: ${entry.m.fr.join("; ")}</div>`);
-  return rows.length ? `<div class="meanings">${rows.join("")}</div>` : `<div class="small">Δεν υπάρχει καταχωρισμένη σημασία στο εξαγόμενο σύνολο.</div>`;
-}
-
-async function loadLexicon() {
-  if (SEARCH_STATE.data) return SEARCH_STATE.data;
-  if (!SEARCH_STATE.loading) {
-    SEARCH_STATE.loading = fetch("data/lexicon-index.json")
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-      .then((payload) => {
-        SEARCH_STATE.data = payload;
-        return payload;
-      });
+  const meanings = entry && entry.m ? entry.m : {};
+  if (Array.isArray(meanings.en) && meanings.en.length) {
+    rows.push(`<div><strong>EN</strong>: ${meanings.en.map(escapeHtml).join("; ")}</div>`);
   }
-  return SEARCH_STATE.loading;
+  if (Array.isArray(meanings.es) && meanings.es.length) {
+    rows.push(`<div><strong>ES</strong>: ${meanings.es.map(escapeHtml).join("; ")}</div>`);
+  }
+  if (Array.isArray(meanings.fr) && meanings.fr.length) {
+    rows.push(`<div><strong>FR</strong>: ${meanings.fr.map(escapeHtml).join("; ")}</div>`);
+  }
+  return rows.length
+    ? `<div class="meanings">${rows.join("")}</div>`
+    : `<div class="small">Δεν υπάρχει καταχωρισμένη σημασία στο εξαγόμενο σύνολο.</div>`;
 }
 
 function readSelectedTypes() {
   return Array.from(document.querySelectorAll('input[name="pos"]:checked')).map((node) => node.value);
 }
 
+function setBusy(active) {
+  const results = document.getElementById("search-results");
+  const form = document.getElementById("lexicon-search-form");
+  if (results) results.setAttribute("aria-busy", String(active));
+  if (form) {
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = active;
+  }
+}
+
 function clearResults() {
-  document.getElementById("search-results").innerHTML = "";
-  document.getElementById("search-summary").textContent = "";
+  const results = document.getElementById("search-results");
+  const summary = document.getElementById("search-summary");
+  if (results) results.innerHTML = "";
+  if (summary) summary.textContent = "Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.";
+  setBusy(false);
+}
+
+function cancelPending() {
+  const error = new DOMException("Η προηγούμενη αναζήτηση αντικαταστάθηκε.", "AbortError");
+  for (const pending of SEARCH_STATE.pending.values()) pending.reject(error);
+  SEARCH_STATE.pending.clear();
+}
+
+function ensureWorker() {
+  if (SEARCH_STATE.worker) return SEARCH_STATE.worker;
+  if (!("Worker" in window)) {
+    throw new Error("Ο browser δεν υποστηρίζει Web Workers.");
+  }
+
+  const worker = new Worker(SEARCH_STATE.workerUrl);
+  worker.addEventListener("message", (event) => {
+    const message = event.data || {};
+    const pending = SEARCH_STATE.pending.get(message.requestId);
+
+    if (message.type === "status") {
+      if (message.requestId === SEARCH_STATE.requestId && message.status === "loading") {
+        const summary = document.getElementById("search-summary");
+        if (summary) summary.textContent = "Φόρτωση και προετοιμασία λεξικού…";
+      }
+      return;
+    }
+
+    if (!pending) return;
+    SEARCH_STATE.pending.delete(message.requestId);
+
+    if (message.type === "result") pending.resolve(message);
+    else pending.reject(new Error(message.message || "Αποτυχία αναζήτησης."));
+  });
+
+  worker.addEventListener("error", (event) => {
+    const error = new Error(event.message || "Αποτυχία εκκίνησης του search worker.");
+    for (const pending of SEARCH_STATE.pending.values()) pending.reject(error);
+    SEARCH_STATE.pending.clear();
+    worker.terminate();
+    SEARCH_STATE.worker = null;
+  });
+
+  SEARCH_STATE.worker = worker;
+  return worker;
+}
+
+function searchInWorker(payload) {
+  cancelPending();
+  const requestId = ++SEARCH_STATE.requestId;
+  const worker = ensureWorker();
+  const promise = new Promise((resolve, reject) => {
+    SEARCH_STATE.pending.set(requestId, { resolve, reject });
+  });
+
+  worker.postMessage({
+    type: "search",
+    requestId,
+    lexiconUrl: SEARCH_STATE.lexiconUrl,
+    maxResults: SEARCH_STATE.maxResults,
+    ...payload,
+  });
+
+  return { requestId, promise };
+}
+
+function renderResults(message) {
+  const summary = document.getElementById("search-summary");
+  const results = document.getElementById("search-results");
+  if (!summary || !results) return;
+
+  const matches = Array.isArray(message.matches) ? message.matches : [];
+  const totalLabel = message.overflow
+    ? `Πάνω από ${SEARCH_STATE.maxResults} αποτελέσματα· εμφανίζονται τα πρώτα ${SEARCH_STATE.maxResults}.`
+    : `${matches.length} αποτέλεσμα${matches.length === 1 ? "" : "τα"}.`;
+
+  summary.textContent = `${totalLabel} Αναζήτηση σε ${message.scriptMode === "greek" ? "ελληνικό" : "Beta Code"} πεδίο.`;
+  results.innerHTML = matches.map((entry) => `
+    <article class="result-card">
+      <div class="result-head">
+        <div>
+          <div class="result-greek">${escapeHtml(entry.u || entry.b)}</div>
+          <div class="result-beta">${escapeHtml(entry.b)}</div>
+        </div>
+        <div class="badge">${escapeHtml(TYPE_LABELS[entry.t] || entry.t)}</div>
+      </div>
+      ${meaningsMarkup(entry)}
+    </article>
+  `).join("");
+
+  if (!matches.length) {
+    results.innerHTML = `<div class="alert">Δεν βρέθηκαν αποτελέσματα. Δοκιμάστε άλλη θέση συμβολοσειράς, άλλη βαθμίδα ανοχής ή διαφορετικό σύνολο μερών του λόγου.</div>`;
+  }
 }
 
 async function runSearch() {
   const summary = document.getElementById("search-summary");
-  const resultsEl = document.getElementById("search-results");
-  const queryRaw = document.getElementById("lexicon-query").value.trim();
+  const results = document.getElementById("search-results");
+  const queryInput = document.getElementById("lexicon-query");
+  if (!summary || !results || !queryInput) return;
+
+  const queryRaw = queryInput.value.trim();
   if (!queryRaw) {
-    summary.textContent = "Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.";
-    resultsEl.innerHTML = "";
+    clearResults();
     return;
   }
 
-  summary.textContent = "Φόρτωση λεξικού…";
-  resultsEl.innerHTML = "";
+  summary.textContent = "Προετοιμασία αναζήτησης…";
+  results.innerHTML = "";
+  setBusy(true);
+
+  let activeRequestId = null;
 
   try {
-    const payload = await loadLexicon();
-    const scriptMode = greekQuery(queryRaw) ? "greek" : "beta";
-    const ignoreMode = document.getElementById("ignore-mode").value;
-    const locationMode = document.getElementById("location-mode").value;
-    const selectedTypes = new Set(readSelectedTypes());
-
-    const needle = scriptMode === "greek" ? normalizeGreek(queryRaw, ignoreMode) : normalizeBeta(queryRaw, ignoreMode);
-
-    const matches = [];
-    for (const entry of payload.entries) {
-      if (selectedTypes.size && !selectedTypes.has(entry.t)) continue;
-      const field = fieldFor(entry, scriptMode, ignoreMode);
-      if (!matchLocation(field, needle, locationMode)) continue;
-      matches.push(entry);
-      if (matches.length >= SEARCH_STATE.maxResults + 1) break;
-    }
-
-    const totalLabel = matches.length > SEARCH_STATE.maxResults
-      ? `Πάνω από ${SEARCH_STATE.maxResults} αποτελέσματα· εμφανίζονται τα πρώτα ${SEARCH_STATE.maxResults}.`
-      : `${matches.length} αποτέλεσμα${matches.length === 1 ? "" : "τα"}.`;
-
-    summary.textContent = `${totalLabel} Αναζήτηση σε ${scriptMode === "greek" ? "ελληνικό" : "Beta Code"} πεδίο.`;
-    const visible = matches.slice(0, SEARCH_STATE.maxResults);
-    resultsEl.innerHTML = visible.map((entry) => `
-      <article class="result-card">
-        <div class="result-head">
-          <div>
-            <div class="result-greek">${entry.u || entry.b}</div>
-            <div class="result-beta">${entry.b}</div>
-          </div>
-          <div class="badge">${TYPE_LABELS[entry.t] || entry.t}</div>
-        </div>
-        ${meaningsMarkup(entry)}
-      </article>
-    `).join("");
-
-    if (!visible.length) {
-      resultsEl.innerHTML = `<div class="alert">Δεν βρέθηκαν αποτελέσματα. Δοκιμάστε άλλη θέση συμβολοσειράς, άλλη βαθμίδα ανοχής ή διαφορετικό σύνολο μερών του λόγου.</div>`;
-    }
+    const { requestId, promise } = searchInWorker({
+      queryRaw,
+      ignoreMode: document.getElementById("ignore-mode").value,
+      locationMode: document.getElementById("location-mode").value,
+      selectedTypes: readSelectedTypes(),
+    });
+    activeRequestId = requestId;
+    const message = await promise;
+    if (requestId !== SEARCH_STATE.requestId) return;
+    renderResults(message);
   } catch (error) {
+    if (error && error.name === "AbortError") return;
     console.error(error);
-    summary.textContent = "Αποτυχία φόρτωσης του λεξικού.";
-    resultsEl.innerHTML = `<div class="alert">Η φόρτωση του αρχείου <code>data/lexicon-index.json</code> απέτυχε.</div>`;
+    summary.textContent = "Αποτυχία φόρτωσης ή αναζήτησης του λεξικού.";
+    results.innerHTML = `<div class="alert">Η λειτουργία αναζήτησης δεν μπόρεσε να ολοκληρωθεί. Δοκιμάστε ανανέωση της σελίδας.</div>`;
+  } finally {
+    if (activeRequestId === null || activeRequestId === SEARCH_STATE.requestId) {
+      setBusy(false);
+    }
   }
 }
 
 function initLexiconSearch() {
   const form = document.getElementById("lexicon-search-form");
-  if (!form) return;
+  const reset = document.getElementById("lexicon-reset");
+  if (!form || !reset) return;
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     runSearch();
   });
-  document.getElementById("lexicon-reset").addEventListener("click", () => {
+
+  reset.addEventListener("click", () => {
+    cancelPending();
+    SEARCH_STATE.requestId += 1;
     form.reset();
     document.querySelectorAll('input[name="pos"]').forEach((node) => { node.checked = true; });
     clearResults();
+    document.getElementById("lexicon-query").focus();
   });
 }
+
 document.addEventListener("DOMContentLoaded", initLexiconSearch);
