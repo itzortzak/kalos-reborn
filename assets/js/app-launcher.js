@@ -28,6 +28,12 @@ function appMountPath(relativePath = "") {
   return `/app${base}/${clean}`;
 }
 
+function versionedAssetUrl(relativePath, version = "") {
+  const url = new URL(relativePath, document.baseURI);
+  if (version) url.searchParams.set("v", version);
+  return url.href;
+}
+
 function formatMB(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -85,7 +91,7 @@ function removePlaceholder() {
 
 async function fetchManifest() {
   if (!APP_STATE.manifest) {
-    const response = await fetch("assets/data/runtime-manifest.json", { cache: "no-store" });
+    const response = await fetch("assets/data/runtime-manifest.json", { cache: "no-cache" });
     if (!response.ok) {
       throw new Error(`Manifest HTTP ${response.status}`);
     }
@@ -104,7 +110,7 @@ async function ensureLoader(silent = false) {
   }
 
   APP_STATE.loaderPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[data-kalos-cheerpj="1"]`);
+    const existing = document.querySelector('script[data-kalos-cheerpj="1"]');
     if (existing) {
       existing.addEventListener("load", () => resolve(), { once: true });
       existing.addEventListener("error", () => reject(new Error("CheerpJ loader failed to load")), { once: true });
@@ -151,7 +157,6 @@ async function initCheerpJ() {
   });
 
   APP_STATE.lib = await cheerpjRunLibrary("");
-  APP_STATE.helperLib = await cheerpjRunLibrary(appMountPath(manifest.helperJarPath));
   APP_STATE.installRoot = installRoot;
   APP_STATE.userDir = userDir;
   APP_STATE.tmpDir = tmpDir;
@@ -166,35 +171,45 @@ async function getFileApis() {
 }
 
 async function getSeedInstaller() {
+  if (!APP_STATE.helperLib) {
+    const manifest = await fetchManifest();
+    APP_STATE.helperLib = await cheerpjRunLibrary(appMountPath(manifest.helperJarPath));
+  }
   return APP_STATE.helperLib.org.kalosreborn.SeedInstaller;
 }
 
 async function hasCompleteInstall() {
   try {
-    const manifest = await fetchManifest();
-    const SeedInstaller = await getSeedInstaller();
     const { Files, Paths } = await getFileApis();
-
-    const markerOk = await SeedInstaller.isInstalled(APP_STATE.markerPath, manifest.installVersion);
-    if (!markerOk) return false;
-
-    const dbConf = await Paths.get(`${APP_STATE.userDir}/db.conf`);
-    const jarFile = await Paths.get(`${APP_STATE.userDir}/kalos.jar`);
-    const libJar = await Paths.get(`${APP_STATE.userDir}/lib/bibliotecas.jar`);
-
-    const dbOk = await Files.exists(dbConf);
-    const jarOk = await Files.exists(jarFile);
-    const libOk = await Files.exists(libJar);
-
-    return Boolean(markerOk && dbOk && jarOk && libOk);
+    const requiredPaths = [
+      APP_STATE.markerPath,
+      `${APP_STATE.userDir}/db.conf`,
+      `${APP_STATE.userDir}/kalos.jar`,
+      `${APP_STATE.userDir}/lib/bibliotecas.jar`,
+    ];
+    for (const path of requiredPaths) {
+      const javaPath = await Paths.get(path);
+      if (!await Files.exists(javaPath)) return false;
+    }
+    return true;
   } catch (error) {
     console.warn("Install check failed:", error);
     return false;
   }
 }
 
+function concatenateChunks(chunks, totalBytes) {
+  const output = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return output;
+}
+
 async function fetchBinaryWithProgress(url, onProgress) {
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, { cache: "force-cache", credentials: "same-origin" });
   if (!response.ok) {
     throw new Error(`Seed HTTP ${response.status}`);
   }
@@ -202,31 +217,40 @@ async function fetchBinaryWithProgress(url, onProgress) {
   const total = Number(response.headers.get("content-length")) || 0;
   if (!response.body || typeof response.body.getReader !== "function") {
     const buffer = new Uint8Array(await response.arrayBuffer());
-    if (onProgress) onProgress(buffer.byteLength, total || buffer.byteLength);
+    if (onProgress) onProgress(buffer.byteLength, total || buffer.byteLength, true);
     return buffer;
   }
 
   const reader = response.body.getReader();
-  const chunks = [];
+  let output = total > 0 ? new Uint8Array(total) : null;
+  let chunks = output ? null : [];
   let received = 0;
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    if (value) {
+    if (!value) continue;
+
+    if (output && received + value.byteLength <= output.byteLength) {
+      output.set(value, received);
+    } else {
+      if (output) {
+        chunks = [output.slice(0, received)];
+        output = null;
+      }
       chunks.push(value);
-      received += value.byteLength;
-      if (onProgress) onProgress(received, total);
     }
+
+    received += value.byteLength;
+    if (onProgress) onProgress(received, total, false);
   }
 
-  const output = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    output.set(chunk, offset);
-    offset += chunk.byteLength;
+  if (onProgress) onProgress(received, total || received, true);
+
+  if (output) {
+    return received === output.byteLength ? output : output.slice(0, received);
   }
-  return output;
+  return concatenateChunks(chunks, received);
 }
 
 async function installSeed(forceInstall = false) {
@@ -250,17 +274,23 @@ async function installSeed(forceInstall = false) {
   }
 
   setDiagnostic(
-    `<div class="small">Η optimized έκδοση κατεβάζει ένα ενιαίο συμπιεσμένο runtime seed αντί για εκατοντάδες επιμέρους requests. Μετά την πρώτη επιτυχημένη εγκατάσταση, το runtime μένει στον browser και επαναχρησιμοποιείται.</div>`
+    `<div class="small">Η optimized έκδοση κατεβάζει ένα ενιαίο συμπιεσμένο runtime seed αντί για εκατοντάδες επιμέρους requests. Το versioned archive μπορεί να επαναχρησιμοποιηθεί από την προσωρινή μνήμη του browser, ενώ το εγκατεστημένο runtime παραμένει στο persistent storage.</div>`
   );
 
   let lastDownloaded = 0;
+  let lastPaint = 0;
   setStatus(
     "Λήψη συμπιεσμένου runtime seed…",
     `Μεταφέρονται ${formatMB(manifest.seedCompressedBytes)} αντί για ${formatMB(manifest.totalBytes)} raw runtime.`
   );
 
-  const seedBytes = await fetchBinaryWithProgress(manifest.seedArchive, (done, total) => {
+  const seedUrl = versionedAssetUrl(manifest.seedArchive, manifest.installVersion);
+  const seedBytes = await fetchBinaryWithProgress(seedUrl, (done, total, complete) => {
     lastDownloaded = done;
+    const now = performance.now();
+    if (!complete && now - lastPaint < 100) return;
+    lastPaint = now;
+
     if (total > 0) {
       setProgress(done, total);
       setStatus(
