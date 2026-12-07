@@ -96,6 +96,54 @@
             </div>
           </div>
 
+          <details id="polytonic-keyboard" class="keyboard-panel">
+            <summary>Εικονικό πολυτονικό πληκτρολόγιο / Beta Code</summary>
+            <div class="keyboard-body">
+              <div class="keyboard-controls" role="group" aria-label="Τρόπος εισαγωγής">
+                <button class="button secondary" id="keyboard-greek" type="button" aria-pressed="true">Ελληνικά</button>
+                <button class="button secondary" id="keyboard-beta" type="button" aria-pressed="false">Beta Code</button>
+                <button class="button secondary" id="keyboard-shift" type="button" aria-pressed="false">Κεφαλαία</button>
+              </div>
+              <p id="keyboard-help" class="small"></p>
+              <div id="keyboard-letters" class="keyboard-grid" role="group" aria-label="Γράμματα"></div>
+              <div id="keyboard-symbols" class="keyboard-grid" role="group" aria-label="Διακριτικά ή σύμβολα"></div>
+              <div class="keyboard-controls">
+                <button class="button secondary" id="keyboard-delete" type="button">Διαγραφή χαρακτήρα</button>
+                <button class="button secondary" id="keyboard-return" type="button">Επιστροφή στο πεδίο</button>
+              </div>
+              <p id="keyboard-status" class="small" role="status" aria-live="polite"></p>
+              <details class="keyboard-reference"><summary>Πίνακας αντιστοίχισης Beta Code</summary>
+                <p class="small">Αντιστοίχιση γραμμάτων· το σ και το ς γράφονται S.</p>
+                <div class="beta-reference" aria-label="Αντιστοίχιση ελληνικών και λατινικών χαρακτήρων">
+                  <span lang="grc">α <code>A</code></span>
+                  <span lang="grc">β <code>B</code></span>
+                  <span lang="grc">γ <code>G</code></span>
+                  <span lang="grc">δ <code>D</code></span>
+                  <span lang="grc">ε <code>E</code></span>
+                  <span lang="grc">ζ <code>Z</code></span>
+                  <span lang="grc">η <code>H</code></span>
+                  <span lang="grc">θ <code>Q</code></span>
+                  <span lang="grc">ι <code>I</code></span>
+                  <span lang="grc">κ <code>K</code></span>
+                  <span lang="grc">λ <code>L</code></span>
+                  <span lang="grc">μ <code>M</code></span>
+                  <span lang="grc">ν <code>N</code></span>
+                  <span lang="grc">ξ <code>C</code></span>
+                  <span lang="grc">ο <code>O</code></span>
+                  <span lang="grc">π <code>P</code></span>
+                  <span lang="grc">ρ <code>R</code></span>
+                  <span lang="grc">σ <code>S</code></span>
+                  <span lang="grc">τ <code>T</code></span>
+                  <span lang="grc">υ <code>U</code></span>
+                  <span lang="grc">φ <code>F</code></span>
+                  <span lang="grc">χ <code>X</code></span>
+                  <span lang="grc">ψ <code>Y</code></span>
+                  <span lang="grc">ω <code>W</code></span>
+                </div>
+                <p class="small">Για την πλήρη εφαρμογή συμβουλευτείτε και το <a href="runtime/help.html#BetaCode">αυθεντικό εγχειρίδιο</a>. Τα παραπάνω πλήκτρα εισάγουν σύμβολα στο γρήγορο λεξικό.</p>
+              </details>
+            </div>
+          </details>
           <p id="suggestion-help" class="small">Για αναζήτηση στην αρχή του λήμματος, εμφανίζονται έως οκτώ προτάσεις από δύο χαρακτήρες. Επιλέξτε με κλικ ή με ↓ και Enter.</p>
           <div id="lexicon-suggestions" class="suggestions" role="group" aria-label="Προτεινόμενα λήμματα" hidden></div>
           <label class="case-option"><input id="case-sensitive" type="checkbox"> Διάκριση κεφαλαίων και πεζών (ελληνική γραφή)</label>
@@ -247,6 +295,7 @@
 </footer>
 
 <script src="assets/js/search.js" defer></script>
+<script src="assets/js/polytonic-keyboard.js" defer></script>
 <details class="app-citation"><summary>Σχετικά με την εφαρμογή · Παραπομπή</summary>
   <p>Ιωάννης Κ. Τζωρτζακάκης (έκδοση ιστού και διατήρηση) · Έκδοση R3</p>
   <p>Πρόσβαση στο λεξικό και στο εργαλείο ανάλυσης αρχαιοελληνικών τύπων του Kalós 4.15.</p>

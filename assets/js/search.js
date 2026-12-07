@@ -314,7 +314,7 @@ function initLexiconSearch() {
     if (event.key === "Escape") { closeSuggestions(); input.focus(); }
   });
   form.addEventListener("change", (event) => {
-    if (event.target === input) return;
+    if (event.target === input || event.target.closest("#polytonic-keyboard")) return;
     invalidateResults();
     scheduleSuggestions();
   });

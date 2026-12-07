@@ -540,3 +540,19 @@ code{
 .suggestions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0 1rem}
 .suggestion{font:inherit;padding:.45rem .7rem;box-shadow:none}
 .case-option{display:flex;gap:.5rem;align-items:center;margin-top:.7rem}
+
+/* Optional keyboard: native buttons are accessible by mouse, touch and keyboard. */
+.keyboard-panel{margin:.85rem 0;border:1px solid var(--line);border-radius:14px;background:#fff}
+.keyboard-panel>summary{cursor:pointer;font-weight:650;padding:.75rem 1rem;color:var(--accent)}
+.keyboard-body{padding:0 .8rem .8rem}
+.keyboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.75rem,1fr));gap:.35rem;margin:.5rem 0}
+.keyboard-key{font-family:"Noto Serif",Georgia,"Times New Roman",serif;font-size:1.2rem;min-height:44px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;touch-action:manipulation}
+.keyboard-key:hover{background:#f2ebde}
+.keyboard-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+.keyboard-controls .button{font:inherit;min-height:44px;box-shadow:none;padding:.45rem .7rem}
+.keyboard-controls [aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.keyboard-reference{margin-top:.7rem}
+.keyboard-reference summary{cursor:pointer;font-weight:600}
+.beta-reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(4rem,1fr));gap:.4rem}
+.beta-reference span{padding:.35rem;border:1px solid var(--line);border-radius:6px;text-align:center}
+#keyboard-status:empty{display:none}

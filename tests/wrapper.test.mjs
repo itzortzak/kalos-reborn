@@ -5,7 +5,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import vm from 'node:vm';
 const read = (p) => readFileSync(new URL('../'+p, import.meta.url), 'utf8');
 test('scripts parse', () => {
-  for (const p of ['app-launcher.js','search.js','search-worker.js'])
+  for (const p of ['app-launcher.js','search.js','search-worker.js','polytonic-keyboard.js'])
     new vm.Script(read('assets/js/'+p));
 });
 test('preserved seed matches existing manifest', () => {
@@ -102,4 +102,34 @@ test('real lexicon schema and lemma searches', async () => {
   await listener({data:{type:'search',requestId:1,lexiconUrl:'real',queryRaw:'λυω',ignoreMode:'all',locationMode:'exact',selectedTypes:['VER']}});
   const result=output.find(m=>m.type==='result');
   assert.ok(result && result.total>0);
+});
+
+test('polytonic keyboard edits selected and preceding letters safely', () => {
+  const context={module:{exports:{}}};
+  vm.runInNewContext(read('assets/js/polytonic-keyboard.js'),context);
+  const {markEdit,deleteEdit}=context.module.exports;
+  function apply(value,start,end,id){
+    const e=markEdit(value,start,end,id);
+    return e?value.slice(0,e.start)+e.text+value.slice(e.end):null;
+  }
+  assert.equal(apply('α',1,1,'smooth'),'ἀ');
+  assert.equal(apply('ἀ',1,1,'acute'),'ἄ');
+  assert.equal(apply('ἄ',1,1,'subscript'),'ᾄ');
+  assert.equal(apply('ᾄ',1,1,'rough'),'ᾅ');
+  assert.equal(apply('ᾅ',1,1,'acute'),'ᾁ');
+  assert.equal(apply('ᾅ',1,1,'clear'),'α');
+  assert.equal(apply('λογος',1,2,'acute'),'λόγος');
+  assert.equal(apply('α\u0313',1,1,'acute'),'ἄ');
+  assert.equal(apply('ε',1,1,'macron'),null);
+  assert.equal(apply('β',1,1,'acute'),null);
+  assert.equal(apply('αβ',0,2,'acute'),null);
+  assert.equal(apply('ι',1,1,'diaeresis'),'ϊ');
+  assert.equal(apply('ϊ',1,1,'acute'),'ΐ');
+  assert.equal(apply('α',1,1,'macron'),'ᾱ');
+  assert.equal(apply('ᾱ',1,1,'breve'),'ᾰ');
+  assert.equal(apply('Α',1,1,'rough'),'Ἁ');
+  const removed=deleteEdit('α\u0313β',2,2);
+  assert.equal(removed.start,0);
+  assert.equal(removed.end,2);
+  assert.equal(removed.text,'');
 });
