@@ -22,11 +22,12 @@
       <span>kalos reborn</span>
     </a>
     <nav class="nav" aria-label="Κύρια πλοήγηση">
-      <a href="app.html">Πλήρης εφαρμογή</a>
       <a href="#lexicon">Γρήγορο λεξικό</a>
+      <a href="app.html">Πλήρης εφαρμογή</a>
       <a href="#about">Τι περιλαμβάνει</a>
       <a href="#history">Ιστορία</a>
-      <a href="manual.html">Manual</a>
+      <a href="guide.html">Οδηγός χρήσης</a>
+      <a href="manual.html">Αυθεντικό εγχειρίδιο</a>
     </nav>
   </div>
 </header>
@@ -38,11 +39,11 @@
         <span class="eyebrow">GitHub Pages browser edition</span>
         <h1>kalos reborn</h1>
         <p class="lead">Η παρούσα έκδοση μεταφέρει το <em>Kalós 4.15</em> σε μορφή GitHub Pages, χωρίς να αφαιρεί το αρχικό περιεχόμενο της εφαρμογής. Περιλαμβάνει browser launch της αυθεντικής Java/Swing έκδοσης, το ενσωματωμένο τοπικό database corpus της εφαρμογής, το original help/manual, καθώς και ένα γρήγορο λεξικογραφικό preview για άμεση αναζήτηση λημμάτων από την αρχική βάση.</p>
-        <aside class="preservation-credit" aria-label="Προέλευση λογισμικού"><strong>Αυθεντικό λογισμικό: Kalós 4.15.</strong> Το kalos reborn είναι χωριστό διαδικτυακό εγχείρημα διατήρησης και πρόσβασης· δεν διεκδικεί την πατρότητα του αρχικού προγράμματος. Βλ. <a href="#history">ιστορία και τεκμηρίωση</a>. Οι όροι αδειοδότησης και αναδιανομής του αρχικού πακέτου χρειάζονται επιβεβαίωση πριν από νέα αρχειοθέτηση.</aside>
+        <aside class="preservation-credit" aria-label="Προέλευση λογισμικού"><strong>Αυθεντικό λογισμικό: Kalós 4.15 — Mariana Esplugas και Gonzalo Díaz.</strong> Τα ονόματα τεκμηριώνονται από τον <a href="https://www.estudiosclasicos.org/wp-content/uploads/EClas-128-2005-2.pdf#page=100">Macías (2005: 103)</a> και τον <a href="https://studylib.es/doc/6046169/kal%C3%B3s-versi%C3%B3n-4.13">Marcos García (2009)</a>. Το kalos reborn είναι χωριστό διαδικτυακό εγχείρημα διατήρησης και πρόσβασης· δεν διεκδικεί την πατρότητα του αρχικού προγράμματος. Βλ. <a href="#history">ιστορία και τεκμηρίωση</a>. Οι όροι αδειοδότησης και αναδιανομής του αρχικού πακέτου χρειάζονται επιβεβαίωση πριν από νέα αρχειοθέτηση.</aside>
         <div class="hero-actions">
-          <a class="button primary" href="app.html">Εκκίνηση πλήρους Kalós</a>
-          <a class="button secondary" href="#lexicon">Γρήγορη αναζήτηση</a>
-          <a class="button ghost" href="manual.html">Άνοιγμα manual</a>
+          <a class="button primary" href="#lexicon">Γρήγορη αναζήτηση</a>
+          <a class="button secondary" href="app.html">Πλήρης εφαρμογή Kalós 4.15</a>
+          <a class="button ghost" href="guide.html">Οδηγός χρήσης</a>
         </div>
         <div class="stats">
           <div class="stat-card"><strong>25.133</strong><span>λεξικογραφικές εγγραφές</span></div>
@@ -68,14 +69,14 @@
     <div class="wrap">
       <span class="eyebrow">Quick lexical preview</span>
       <h2>Γρήγορη λεξικογραφική αναζήτηση</h2>
-      <p>Το πάνελ αυτό δεν αντικαθιστά την πλήρη εφαρμογή. Παρέχει, ωστόσο, άμεση πρόσβαση στο εξαγμένο λεξικό του Kalós με αναζήτηση σε ελληνικούς χαρακτήρες ή σε Beta Code, επιλογή θέσης συμβολοσειράς και διαφορετικές βαθμίδες ανοχής ως προς διακριτικά και ποσότητα φωνηέντων.</p>
+      <p>Η αναζήτηση αφορά λήμματα του εξαγόμενου ευρετηρίου και όχι πλήρη μορφολογική αναγνώριση κλιτών τύπων. Για τη μορφολογική ανάλυση χρησιμοποιήστε την πλήρη εφαρμογή. Παρέχει, ωστόσο, άμεση πρόσβαση στο εξαγμένο λεξικό του Kalós με αναζήτηση σε ελληνικούς χαρακτήρες ή σε Beta Code, επιλογή θέσης συμβολοσειράς και διαφορετικές βαθμίδες ανοχής ως προς διακριτικά και ποσότητα φωνηέντων.</p>
 
       <div class="panel search-shell">
         <form id="lexicon-search-form">
           <div class="search-controls">
             <div class="field">
-              <label for="lexicon-query">Λήμμα ή τύπος</label>
-              <input id="lexicon-query" type="text" placeholder="π.χ. παιδεύω ή PAIDEU/W" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+              <label for="lexicon-query">Αναζήτηση λήμματος</label>
+              <input id="lexicon-query" type="text" placeholder="π.χ. παιδεύω ή PAIDEU/W" aria-describedby="suggestion-help" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
             </div>
             <div class="field">
               <label for="location-mode">Θέση συμβολοσειράς</label>
@@ -96,8 +97,63 @@
             </div>
           </div>
 
-          <div class="checkbox-panel">
-            <label>Μέρη του λόγου</label>
+          <details id="polytonic-keyboard" class="keyboard-panel">
+            <summary>Εικονικό πολυτονικό πληκτρολόγιο / Beta Code</summary>
+            <div class="keyboard-body">
+              <div class="keyboard-controls" role="group" aria-label="Τρόπος εισαγωγής">
+                <button class="button secondary" id="keyboard-greek" type="button" aria-pressed="true">Ελληνικά</button>
+                <button class="button secondary" id="keyboard-beta" type="button" aria-pressed="false">Beta Code</button>
+                <button class="button secondary" id="keyboard-shift" type="button" aria-pressed="false">Κεφαλαία</button>
+              </div>
+              <p id="keyboard-help" class="small"></p>
+              <div id="keyboard-letters" class="keyboard-grid" role="group" aria-label="Γράμματα"></div>
+              <div id="keyboard-symbols" class="keyboard-grid" role="group" aria-label="Διακριτικά ή σύμβολα"></div>
+              <div class="keyboard-controls">
+                <button class="button secondary" id="keyboard-delete" type="button">Διαγραφή χαρακτήρα</button>
+                <button class="button secondary" id="keyboard-return" type="button">Επιστροφή στο πεδίο</button>
+              </div>
+              <p id="keyboard-status" class="small" role="status" aria-live="polite"></p>
+              <details class="keyboard-reference"><summary>Πίνακας αντιστοίχισης Beta Code</summary>
+                <p class="small">Αντιστοίχιση γραμμάτων· το σ και το ς γράφονται S.</p>
+                <div class="beta-reference" aria-label="Αντιστοίχιση ελληνικών και λατινικών χαρακτήρων">
+                  <span lang="grc">α <code>A</code></span>
+                  <span lang="grc">β <code>B</code></span>
+                  <span lang="grc">γ <code>G</code></span>
+                  <span lang="grc">δ <code>D</code></span>
+                  <span lang="grc">ε <code>E</code></span>
+                  <span lang="grc">ζ <code>Z</code></span>
+                  <span lang="grc">η <code>H</code></span>
+                  <span lang="grc">θ <code>Q</code></span>
+                  <span lang="grc">ι <code>I</code></span>
+                  <span lang="grc">κ <code>K</code></span>
+                  <span lang="grc">λ <code>L</code></span>
+                  <span lang="grc">μ <code>M</code></span>
+                  <span lang="grc">ν <code>N</code></span>
+                  <span lang="grc">ξ <code>C</code></span>
+                  <span lang="grc">ο <code>O</code></span>
+                  <span lang="grc">π <code>P</code></span>
+                  <span lang="grc">ρ <code>R</code></span>
+                  <span lang="grc">σ <code>S</code></span>
+                  <span lang="grc">τ <code>T</code></span>
+                  <span lang="grc">υ <code>U</code></span>
+                  <span lang="grc">φ <code>F</code></span>
+                  <span lang="grc">χ <code>X</code></span>
+                  <span lang="grc">ψ <code>Y</code></span>
+                  <span lang="grc">ω <code>W</code></span>
+                </div>
+                <p class="small">Για την πλήρη εφαρμογή συμβουλευτείτε και το <a href="runtime/help.html#BetaCode">αυθεντικό εγχειρίδιο</a>. Τα παραπάνω πλήκτρα εισάγουν σύμβολα στο γρήγορο λεξικό.</p>
+              </details>
+            </div>
+          </details>
+          <p id="suggestion-help" class="small">Για αναζήτηση στην αρχή του λήμματος, εμφανίζονται έως οκτώ προτάσεις από δύο χαρακτήρες. Επιλέξτε με κλικ ή με ↓ και Enter.</p>
+          <div id="lexicon-suggestions" class="suggestions" role="group" aria-label="Προτεινόμενα λήμματα" hidden></div>
+          <label class="case-option"><input id="case-sensitive" type="checkbox"> Διάκριση κεφαλαίων και πεζών (ελληνική γραφή)</label>
+          <fieldset class="checkbox-panel">
+            <legend>Μέρη του λόγου</legend>
+            <div class="study-actions">
+              <button id="pos-all" type="button" class="button secondary study-small">Όλα</button>
+              <button id="pos-none" type="button" class="button secondary study-small">Κανένα</button>
+            </div>
             <div class="checkbox-grid">
               <label><input type="checkbox" name="pos" value="VER" checked> <span>Ρήματα (11772)</span></label>
               <label><input type="checkbox" name="pos" value="SUS" checked> <span>Ουσιαστικά (8274)</span></label>
@@ -113,7 +169,7 @@
               <label><input type="checkbox" name="pos" value="PREP" checked> <span>Προθέσεις (19)</span></label>
               <label><input type="checkbox" name="pos" value="INTERJ" checked> <span>Επιφωνήματα (19)</span></label>
             </div>
-          </div>
+          </fieldset>
 
           <div class="search-actions">
             <button class="button primary" type="submit">Αναζήτηση</button>
@@ -122,8 +178,29 @@
           </div>
         </form>
 
-        <div id="search-summary" class="search-summary">Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
+        <details id="study-panel" class="keyboard-panel">
+          <summary>Προσωπικός χώρος μελέτης · αγαπημένα και ιστορικό</summary>
+          <div class="keyboard-body">
+            <p class="small">Τα αγαπημένα αποθηκεύουν αναφορές λημμάτων, όχι αντίγραφα του λεξικού. Το ιστορικό ενεργοποιείται μόνο με δική σας επιλογή και αποθηκεύει το κείμενο αναζήτησης, όχι τα φίλτρα. Οι πληροφορίες μένουν στον συγκεκριμένο browser και μπορούν να διαγραφούν.</p>
+            <div class="grid-2">
+              <section><h3>Αγαπημένα</h3><p id="favorites-empty" class="small">Δεν υπάρχουν αγαπημένα.</p><ul id="study-favorites" class="study-list"></ul><button id="clear-favorites" type="button" class="button secondary study-small">Διαγραφή αγαπημένων</button></section>
+              <section><h3>Ιστορικό</h3><label><input id="history-enabled" type="checkbox"> Αποθήκευση ιστορικού στον browser</label><p id="history-empty" class="small"></p><ul id="study-history" class="study-list"></ul><button id="clear-history" type="button" class="button secondary study-small">Διαγραφή ιστορικού</button></section>
+            </div>
+          </div>
+        </details>
+        <div class="study-toolbar">
+          <div class="field"><label for="meaning-language">Γλώσσα ερμηνευμάτων</label><select id="meaning-language"><option value="all">Όλες οι γλώσσες</option><option value="en">Αγγλικά</option><option value="es">Ισπανικά</option><option value="fr">Γαλλικά</option></select></div>
+          <div class="study-actions"><button id="copy-page" type="button" class="button secondary" disabled>Αντιγραφή σελίδας</button><button id="export-page" type="button" class="button secondary" disabled>Εξαγωγή σελίδας (JSON)</button></div>
+        </div>
+        <p class="small">Η εξαγωγή περιορίζεται στην τρέχουσα σελίδα, για προσωπική μελέτη. Διατηρήστε την αναφορά στο Kalós 4.15 και ελέγξτε τους όρους χρήσης πριν από αναδημοσίευση.</p>
+        <p id="study-status" class="small" role="status" aria-live="polite"></p>
+        <div id="study-copy-fallback" class="note" hidden><label for="study-copy-text">Κείμενο για χειροκίνητη αντιγραφή</label><textarea id="study-copy-text" readonly rows="5"></textarea><button id="close-copy-fallback" type="button" class="button secondary">Κλείσιμο</button></div>
+        <div id="search-summary" class="search-summary" role="status" aria-live="polite">Δώστε λήμμα σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
         <div id="search-results" class="results" aria-live="polite"></div>
+        <nav id="search-pages" class="search-actions" aria-label="Σελίδες αποτελεσμάτων" hidden>
+          <button id="search-prev" type="button" class="button secondary">Προηγούμενα</button>
+          <button id="search-next" type="button" class="button secondary">Επόμενα</button>
+        </nav>
       </div>
     </div>
   </section>
@@ -192,12 +269,16 @@
           <p>Το <em>KALÓS 2.9</em> καταγράφεται δημόσια στο NT Blog του Mark Goodacre. Η σχετική ανάρτηση επισημαίνει «dramatic overhaul of the morphological analysis» και αναφέρει ότι η έκδοση διέθετε πλέον κανονικό Windows setup.</p>
         </article>
         <article>
+          <span class="year">2005–2009</span>
+          <p>Ο Macías (2005: 103) αποδίδει την έκδοση 3.0.4 στους Mariana Esplugas και Gonzalo Díaz. Ο οδηγός του Marcos García (2009) επιβεβαιώνει την απόδοση για την 4.13.</p>
+        </article>
+        <article>
           <span class="year">2007–2015</span>
-          <p>Το επίσημο site <span class="mono">kalos-software.com</span> καταγράφεται από το Internet Archive ως χώρος διάθεσης και τεκμηρίωσης του λογισμικού. Σε σωζόμενο snapshot της σελίδας downloads εμφανίζεται το <em>kalos-4.15.zip</em> με ημερομηνία 15 May 2015 και αντίστοιχο Windows setup.</p>
+          <p>Το επίσημο site <span class="mono">kalos-software.com</span> καταγράφεται από το Internet Archive ως χώρος διάθεσης και τεκμηρίωσης του λογισμικού. Η προηγούμενη τεκμηρίωση αναφέρει τη 4.15 σε αρχειοθετημένη σελίδα λήψεων· η ακριβής ημερομηνία της δεν επανεπαληθεύτηκε στον παρόντα έλεγχο.</p>
         </article>
         <article>
           <span class="year">2019</span>
-          <p>Η καταχώριση του Digital Classicist Wiki σημειώνει ότι ο επίσημος σύνδεσμος του Kalós ήταν πλέον νεκρός και συνοψίζει το λογισμικό ως εργαλείο που ξεκίνησε ως Greek verb conjugator και επεκτάθηκε σε ουσιαστικά και λοιπές λειτουργίες.</p>
+          <p>Η καταχώριση του Digital Classicist Wiki διατηρείται ως οδηγός περαιτέρω έρευνας. Η πλήρης σελίδα δεν ήταν προσβάσιμη κατά τον παρόντα έλεγχο.</p>
         </article>
         <article>
           <span class="year">2021</span>
@@ -239,12 +320,14 @@
   </div>
 </footer>
 
+<script src="assets/js/study-tools.js" defer></script>
 <script src="assets/js/search.js" defer></script>
+<script src="assets/js/polytonic-keyboard.js" defer></script>
 <details class="app-citation"><summary>Σχετικά με την εφαρμογή · Παραπομπή</summary>
-  <p>Ιωάννης Κ. Τζωρτζακάκης (έκδοση ιστού και διατήρηση) · Έκδοση R3</p>
+  <p>Πρωτότυπο: Mariana Esplugas και Gonzalo Díaz, Kalós 4.15 (χρονολογία ανεπιβεβαίωτη). Ιωάννης Κ. Τζωρτζακάκης: έκδοση ιστού και διατήρηση. Τελευταία δημοσιευμένη έκδοση: vR3.</p>
   <p>Πρόσβαση στο λεξικό και στο εργαλείο ανάλυσης αρχαιοελληνικών τύπων του Kalós 4.15.</p>
-  <p>Τζωρτζακάκης, Ι. Κ. (2026). <cite>kalos reborn</cite> (έκδοση R3) [Λογισμικό].</p>
-  <p><a href="https://github.com/itzortzak/kalos-reborn/releases">Αρχείο εκδόσεων</a> · <a href="https://doi.org/10.5281/zenodo.19697037">Προηγούμενη αρχειοθετημένη έκδοση</a> · <a href="https://github.com/itzortzak/kalos-reborn/blob/main/README.md">Τεκμηρίωση, συντελεστές και όροι χρήσης του αρχικού λογισμικού.</a></p>
+  <p>Τζωρτζακάκης, Ι. Κ. (2026). <cite>kalos reborn</cite> (vR3) [Έκδοση ιστού και διατήρησης λογισμικού]. Για αδημοσίευτες αλλαγές αναφέρετε το αντίστοιχο commit.</p>
+  <p>Built with <a href="https://cheerpj.com/">CheerpJ</a> · <a href="guide.html">Οδηγός χρήσης</a> · <a href="https://github.com/itzortzak/kalos-reborn/releases">Αρχείο εκδόσεων</a> · <a href="https://doi.org/10.5281/zenodo.19697037">Προηγούμενη αρχειοθετημένη έκδοση</a> · <a href="https://github.com/itzortzak/kalos-reborn/blob/main/README.md">Τεκμηρίωση, συντελεστές και όροι χρήσης του αρχικού λογισμικού.</a></p>
 </details>
 </body>
 </html>

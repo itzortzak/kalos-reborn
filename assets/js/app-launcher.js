@@ -63,6 +63,7 @@ function setProgress(done, total) {
   if (wrap) wrap.classList.remove("indeterminate");
   const percent = total > 0 ? Math.max(0, Math.min(100, (done / total) * 100)) : 0;
   if (bar) bar.style.width = `${percent}%`;
+  if (wrap) wrap.setAttribute("aria-valuenow", String(Math.round(percent)));
 }
 
 function setProgressIndeterminate(active) {
@@ -71,6 +72,7 @@ function setProgressIndeterminate(active) {
   if (!wrap || !bar) return;
   if (active) {
     wrap.classList.add("indeterminate");
+    wrap.removeAttribute("aria-valuenow");
     bar.style.width = "38%";
   } else {
     wrap.classList.remove("indeterminate");
@@ -110,27 +112,32 @@ async function ensureLoader(silent = false) {
   }
 
   APP_STATE.loaderPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[data-kalos-cheerpj="1"]');
-    if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error("CheerpJ loader failed to load")), { once: true });
-      return;
-    }
-
     const script = document.createElement("script");
     script.src = CHEERPJ_LOADER_URL;
     script.async = true;
     script.dataset.kalosCheerpj = "1";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Αδυναμία φόρτωσης του CheerpJ loader."));
+    const timeout = setTimeout(() => fail("Η φόρτωση του CheerpJ ξεπέρασε τα 60 δευτερόλεπτα."), 60000);
+    function fail(message) {
+      clearTimeout(timeout);
+      script.remove();
+      reject(new Error(message));
+    }
+    script.onload = () => {
+      clearTimeout(timeout);
+      if (typeof window.cheerpjInit !== "function") {
+        fail("Ο CheerpJ loader δεν παρείχε το αναμενόμενο API.");
+        return;
+      }
+      resolve();
+    };
+    script.onerror = () => fail("Αδυναμία φόρτωσης του CheerpJ loader.");
     document.head.appendChild(script);
+  }).catch((error) => {
+    APP_STATE.loaderPromise = null;
+    throw error;
   });
 
   return APP_STATE.loaderPromise;
-}
-
-function prewarmLoader() {
-  ensureLoader(true).catch(() => {});
 }
 
 async function initCheerpJ() {
@@ -253,6 +260,20 @@ async function fetchBinaryWithProgress(url, onProgress) {
   return concatenateChunks(chunks, received);
 }
 
+async function verifySeed(bytes, manifest) {
+  if (bytes.byteLength !== manifest.seedCompressedBytes) {
+    throw new Error("Το μέγεθος του αρχείου εγκατάστασης δεν συμφωνεί με το manifest.");
+  }
+  if (!globalThis.crypto?.subtle || !/^[a-f0-9]{64}$/i.test(manifest.seedSha256 || "")) {
+    throw new Error("Δεν είναι διαθέσιμη η επαλήθευση SHA-256. Χρησιμοποιήστε ενημερωμένο browser μέσω HTTPS.");
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (hex !== manifest.seedSha256.toLowerCase()) {
+    throw new Error("Αποτυχία ελέγχου SHA-256. Το αρχείο δεν εγκαταστάθηκε.");
+  }
+}
+
 async function installSeed(forceInstall = false) {
   const manifest = await fetchManifest();
 
@@ -268,9 +289,7 @@ async function installSeed(forceInstall = false) {
   const SeedInstaller = await getSeedInstaller();
 
   if (forceInstall) {
-    setStatus("Καθαρή επανεγκατάσταση…", "Διαγράφεται η παλαιά τοπική εγκατάσταση πριν από τη νέα αποσυμπίεση.");
-    setProgressIndeterminate(true);
-    await SeedInstaller.deleteRecursively(APP_STATE.installRoot);
+    setStatus("Καθαρή επανεγκατάσταση…", "Η προηγούμενη εγκατάσταση θα αντικατασταθεί αφού ελεγχθεί η νέα λήψη.");
   }
 
   setDiagnostic(
@@ -306,6 +325,10 @@ async function installSeed(forceInstall = false) {
     }
   });
 
+  setStatus("Έλεγχος ακεραιότητας…", "Επαλήθευση μεγέθους και SHA-256 του αρχείου εγκατάστασης.");
+  setProgressIndeterminate(true);
+  await verifySeed(seedBytes, manifest);
+  if (forceInstall) await SeedInstaller.deleteRecursively(APP_STATE.installRoot);
   cheerpOSAddStringFile("/str/runtime-seed.zip", seedBytes);
 
   setStatus(
@@ -314,7 +337,9 @@ async function installSeed(forceInstall = false) {
   );
   setProgressIndeterminate(true);
 
-  const resultText = await SeedInstaller.extractZip(
+  let resultText;
+  try {
+    resultText = await SeedInstaller.extractZip(
     "/str/runtime-seed.zip",
     APP_STATE.userDir,
     APP_STATE.markerPath,
@@ -322,11 +347,13 @@ async function installSeed(forceInstall = false) {
     true
   );
 
-  if (typeof cheerpOSRemoveStringFile === "function") {
-    try {
-      cheerpOSRemoveStringFile("/str/runtime-seed.zip");
-    } catch (error) {
-      console.warn("Unable to remove /str/runtime-seed.zip:", error);
+  } finally {
+    if (typeof cheerpOSRemoveStringFile === "function") {
+      try {
+        cheerpOSRemoveStringFile("/str/runtime-seed.zip");
+      } catch (error) {
+        console.warn("Unable to remove /str/runtime-seed.zip:", error);
+      }
     }
   }
 
@@ -384,9 +411,8 @@ async function launchKalos(forceInstall = false) {
     setProgressIndeterminate(false);
     setStatus("Η εκκίνηση απέτυχε.", "Δείτε τις οδηγίες διάγνωσης παρακάτω.");
     setDiagnostic(
-      `<div class="alert"><strong>Πιθανή αιτία:</strong> ${String(error && error.message ? error.message : error)}<br/>` +
-      `Ελέγξτε ότι η σελίδα τρέχει μέσω HTTPS/GitHub Pages, ότι ο browser επιτρέπει τη φόρτωση του <code>${CHEERPJ_LOADER_URL}</code>, ` +
-      `και ότι υπάρχει αρκετός διαθέσιμος χώρος για περίπου ${formatMB((APP_STATE.manifest && APP_STATE.manifest.totalBytes) || 0)} τοπικών δεδομένων.</div>`
+      `Πιθανή αιτία: ${String(error?.message || error)}. Ελέγξτε τη σύνδεση HTTPS, τη δυνατότητα πρόσβασης στον CheerpJ και τον διαθέσιμο χώρο. Μπορείτε να δοκιμάσετε ξανά ή να χρησιμοποιήσετε το γρήγορο λεξικό.`,
+      false
     );
     return;
   }
@@ -395,18 +421,50 @@ async function launchKalos(forceInstall = false) {
   setButtons({ launchDisabled: true, reinstallDisabled: true });
 }
 
+function initViewControls() {
+  const page = document.querySelector(".app-page");
+  const expand = document.getElementById("expand-button");
+  const fullscreen = document.getElementById("fullscreen-button");
+  const status = document.getElementById("view-status");
+  if (!page || !expand || !fullscreen || !status) return;
+  expand.addEventListener("click", () => {
+    const expanded = page.classList.toggle("expanded-view");
+    expand.setAttribute("aria-pressed", String(expanded));
+    expand.textContent = expanded ? "Εμφάνιση οδηγιών" : "Διευρυμένη προβολή";
+    status.textContent = expanded ? "Οι οδηγίες έχουν συμπτυχθεί. Μπορείτε να τις επαναφέρετε από τη γραμμή εργαλείων." : "";
+    window.dispatchEvent(new Event("resize"));
+  });
+  if (document.fullscreenEnabled && typeof page.requestFullscreen === "function") {
+    fullscreen.hidden = false;
+    fullscreen.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === page) await document.exitFullscreen();
+        else await page.requestFullscreen();
+      } catch {
+        status.textContent = "Η πλήρης οθόνη δεν είναι διαθέσιμη. Χρησιμοποιήστε τη διευρυμένη προβολή.";
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === page;
+      fullscreen.setAttribute("aria-pressed", String(active));
+      fullscreen.textContent = active ? "Έξοδος πλήρους οθόνης" : "Πλήρης οθόνη";
+      window.dispatchEvent(new Event("resize"));
+    });
+  }
+}
+
 async function initAppPage() {
+  initViewControls();
   const launchButton = document.getElementById("launch-button");
   const reinstallButton = document.getElementById("reinstall-button");
   if (!launchButton || !reinstallButton) return;
 
   launchButton.addEventListener("click", () => launchKalos(false));
-  reinstallButton.addEventListener("click", () => launchKalos(true));
-
-  ["mouseenter", "focus", "touchstart"].forEach((eventName) => {
-    launchButton.addEventListener(eventName, prewarmLoader, { once: true, passive: true });
-    reinstallButton.addEventListener(eventName, prewarmLoader, { once: true, passive: true });
+  reinstallButton.addEventListener("click", () => {
+    if (window.confirm("Η καθαρή επανεγκατάσταση αντικαθιστά τα τοπικά αρχεία του Kalós και ενδέχεται να διαγράψει τοπικές ρυθμίσεις. Αποθηκεύστε πρώτα τυχόν αρχεία εργασίας. Συνέχεια;")) launchKalos(true);
   });
+
+
 
   try {
     const manifest = await fetchManifest();
@@ -432,9 +490,7 @@ async function initAppPage() {
   } catch (error) {
     console.error(error);
     setStatus("Αποτυχία ανάγνωσης manifest.", "Λείπει ή δεν διαβάζεται το αρχείο runtime-manifest.json.");
-    setDiagnostic(
-      `<div class="alert"><strong>Σφάλμα manifest:</strong> ${String(error && error.message ? error.message : error)}</div>`
-    );
+    setDiagnostic(`Σφάλμα manifest: ${String(error?.message || error)}`, false);
   }
 }
 

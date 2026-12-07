@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://cjrtnc.leaningtech.com" crossorigin>
 </head>
 <body class="app-shell">
+  <a class="skip-link" href="#app-main">Μετάβαση στο κύριο περιεχόμενο</a>
   <div class="app-page">
     <header class="app-toolbar">
       <div class="inner wrap">
@@ -19,22 +20,27 @@
         </a>
         <div class="app-toolbar-actions">
           <a class="button secondary" href="index.html">Αρχική</a>
-          <a class="button secondary" href="manual.html">Manual</a>
+          <a class="button secondary" href="guide.html">Οδηγός χρήσης</a>
+          <a class="button secondary" href="manual.html">Εγχειρίδιο</a>
+          <a class="button secondary" href="index.html#lexicon">Λεξικό</a>
+          <button class="button secondary" type="button" id="expand-button" aria-pressed="false">Διευρυμένη προβολή</button>
+          <button class="button secondary" type="button" id="fullscreen-button" aria-pressed="false" hidden>Πλήρης οθόνη</button>
           <button class="button primary" type="button" id="launch-button">Εκκίνηση πλήρους Kalós</button>
           <button class="button ghost" type="button" id="reinstall-button">Καθαρή επανεγκατάσταση</button>
         </div>
       </div>
     </header>
 
-    <main class="app-main">
+    <p id="view-status" class="small wrap" role="status" aria-live="polite"></p>
+    <main class="app-main" id="app-main">
       <aside class="app-side">
         <section class="app-card">
           <h2>Τι κάνει αυτή η σελίδα</h2>
           <p>Εκκινεί το αυθεντικό <strong>Kalós 4.15</strong> μέσα στον browser, αλλά με ελαφρύτερη πρώτη φόρτωση. Η σελίδα δεν φορτώνει αυτόματα τον Java runtime. Όταν ζητηθεί η εκκίνηση, γίνεται μία μόνο λήψη συμπιεσμένου <em>runtime seed</em>, το οποίο εγκαθίσταται στο persistent storage του browser και επαναχρησιμοποιείται στις επόμενες συνεδρίες.</p>
           <div class="status-box">
-            <div class="status-line" id="status-line">Ανάγνωση manifest…</div>
+            <div class="status-line" id="status-line" role="status" aria-live="polite">Ανάγνωση manifest…</div>
             <div class="small" id="status-detail"></div>
-            <div class="progress" aria-hidden="true">
+            <div class="progress" role="progressbar" aria-label="Πρόοδος εγκατάστασης" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-bar" id="progress-bar"></div>
             </div>
           </div>
@@ -46,6 +52,7 @@
 
         <section class="app-card">
           <h2>Χρήσιμες οδηγίες</h2>
+          <p class="small">Built with <a href="https://cheerpj.com/">CheerpJ</a> · <a href="https://cheerpj.com/docs/licensing.html">Όροι χρήσης</a>.</p>
           <ul>
             <li>Η σελίδα μένει ελαφριά στην πρώτη επίσκεψη και ο Java loader φορτώνεται μόνο όταν τον χρειαστείτε.</li>
             <li>Μετά την πρώτη επιτυχημένη εγκατάσταση, το πλήρες runtime του Kalós παραμένει στον browser και οι επόμενες εκκινήσεις παρακάμπτουν τη νέα λήψη του seed.</li>
@@ -56,6 +63,8 @@
 
         <section class="app-card">
           <h2>Διάγνωση</h2>
+          <p class="small">Σε μικρή οθόνη προτιμήστε το <a href="index.html#lexicon">γρήγορο λεξικό</a>. Για το πλήρες περιβάλλον Swing συνιστάται μεγαλύτερη οθόνη.</p>
+          <p class="small"><a href="index.html#lexicon">Επιστροφή στο γρήγορο λεξικό</a></p>
           <div id="diagnostic" class="small">
             Το CheerpJ loader και το συμπιεσμένο runtime seed θα φορτωθούν μόνο όταν ζητηθεί η πλήρης εκκίνηση της εφαρμογής.
           </div>

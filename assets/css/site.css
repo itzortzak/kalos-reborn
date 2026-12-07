@@ -516,3 +516,68 @@ code{
   .app-main{width:min(1440px, calc(100% - 1rem)); margin:.6rem auto}
   .app-toolbar .inner{padding:.2rem 0}
 }
+
+/* Accessible wrapper controls; original Swing interface is unchanged. */
+:focus-visible{outline:2px solid #59401e;outline-offset:3px}
+.checkbox-panel{min-inline-size:0}
+.checkbox-panel legend{padding:0 .4rem;font-weight:650}
+@media (max-width:760px){
+  .app-toolbar .inner,.site-header .inner{flex-direction:column;align-items:flex-start;padding:.6rem 0}
+  .nav{display:flex;gap:.2rem}
+  .nav a{padding:.35rem .5rem}
+  .app-toolbar-actions{width:100%}
+  .app-toolbar-actions .button{flex:1 1 9rem}
+  .checkbox-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+  .screen-card{margin:0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .progress-bar{transition:none}
+  .progress.indeterminate .progress-bar{animation:none}
+}
+
+[hidden]{display:none!important}
+.suggestions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0 1rem}
+.suggestion{font:inherit;padding:.45rem .7rem;box-shadow:none}
+.case-option{display:flex;gap:.5rem;align-items:center;margin-top:.7rem}
+
+/* Optional keyboard: native buttons are accessible by mouse, touch and keyboard. */
+.keyboard-panel{margin:.85rem 0;border:1px solid var(--line);border-radius:14px;background:#fff}
+.keyboard-panel>summary{cursor:pointer;font-weight:650;padding:.75rem 1rem;color:var(--accent)}
+.keyboard-body{padding:0 .8rem .8rem}
+.keyboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.75rem,1fr));gap:.35rem;margin:.5rem 0}
+.keyboard-key{font-family:"Noto Serif",Georgia,"Times New Roman",serif;font-size:1.2rem;min-height:44px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;touch-action:manipulation}
+.keyboard-key:hover{background:#f2ebde}
+.keyboard-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+.keyboard-controls .button{font:inherit;min-height:44px;box-shadow:none;padding:.45rem .7rem}
+.keyboard-controls [aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.keyboard-reference{margin-top:.7rem}
+.keyboard-reference summary{cursor:pointer;font-weight:600}
+.beta-reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(4rem,1fr));gap:.4rem}
+.beta-reference span{padding:.35rem;border:1px solid var(--line);border-radius:6px;text-align:center}
+#keyboard-status:empty{display:none}
+
+/* Study workspace and flexible runtime viewport. */
+html{scroll-padding-top:6rem}
+.study-toolbar{display:grid;grid-template-columns:minmax(0,15rem) 1fr;gap:1rem;align-items:end;margin-top:1rem}
+.study-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem;align-items:center}
+.study-small{font:inherit;font-size:.92rem;padding:.45rem .7rem;min-height:44px;box-shadow:none}
+.study-list{display:grid;gap:.4rem;padding:0;list-style:none;max-height:22rem;overflow:auto}
+.study-list li{display:flex;gap:.35rem;flex-wrap:wrap}
+#study-copy-text{width:100%;font:inherit;resize:vertical}
+#study-status:empty,#view-status:empty{display:none}
+.app-page{grid-template-rows:auto auto 1fr}
+.app-page:not(:has(#view-status:not(:empty))){grid-template-rows:auto 1fr}
+.app-page.expanded-view .app-main{grid-template-columns:minmax(0,1fr);width:min(100% - 1rem,1800px)}
+.app-page.expanded-view .app-side{display:none}
+.app-page:fullscreen{background:#efe9dc;overflow:auto;width:100%;height:100%}
+.app-page:fullscreen .app-main{width:calc(100% - 1rem)}
+.app-page.expanded-view #display{min-height:calc(100vh - 150px)}
+@media(max-width:760px){.site-header{position:relative}html{scroll-padding-top:1rem}.study-toolbar{grid-template-columns:1fr}.study-toolbar .study-actions{margin-top:0}.hero .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.stat-card{padding:.65rem}.stat-card strong{font-size:1.2rem}}
+
+/* Narrow screens, long lemmas and keyboard focus. */
+.search-controls>*,.grid-2>*,.hero-grid>*,.study-toolbar>*,.result-head>*,.app-main>*{min-width:0}
+.result-card,.study-list,.study-actions,.nav a{overflow-wrap:anywhere}
+.result-head{flex-wrap:wrap}
+.study-list button{white-space:normal;max-width:100%}
+@media(max-width:480px){.hero-actions,.search-actions{flex-wrap:wrap}.hero-actions .button,.search-actions .button{max-width:100%;white-space:normal}.keyboard-grid{grid-template-columns:repeat(auto-fit,minmax(2.4rem,1fr))}}
