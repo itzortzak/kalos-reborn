@@ -8,8 +8,9 @@ function greekQuery(input) {
   return /[\u0370-\u03ff\u1f00-\u1fff]/u.test(input);
 }
 
-function normalizeGreek(input, ignoreMode) {
-  const value = (input || "").trim().normalize("NFC");
+function normalizeGreek(input, ignoreMode, caseSensitive = false) {
+  let value = (input || "").trim().normalize("NFC");
+  if (!caseSensitive) value = value.toLowerCase().replace(/ς/g, "σ");
   if (ignoreMode === "longshort") {
     return value.normalize("NFD").replace(/[\u0304\u0306]/gu, "").normalize("NFC");
   }
@@ -26,15 +27,10 @@ function normalizeBeta(input, ignoreMode) {
   return value;
 }
 
-function fieldFor(entry, scriptMode, ignoreMode) {
-  if (scriptMode === "greek") {
-    if (ignoreMode === "all") return entry.un;
-    if (ignoreMode === "longshort") return entry.ul;
-    return entry.u;
-  }
-  if (ignoreMode === "all") return entry.bn;
-  if (ignoreMode === "longshort") return entry.bl;
-  return entry.b;
+function fieldFor(entry, scriptMode, ignoreMode, caseSensitive) {
+  // Use the preserved spelling as the source, not a rewritten lexicon.
+  if (scriptMode === "greek") return normalizeGreek(entry.u, ignoreMode, caseSensitive);
+  return normalizeBeta(entry.b, ignoreMode);
 }
 
 function matchLocation(haystack, needle, mode) {
@@ -77,7 +73,8 @@ async function loadLexicon(url, requestId) {
 
 self.addEventListener("message", async (event) => {
   const message = event.data || {};
-  if (message.type !== "search") return;
+  if (message.type !== "search" && message.type !== "suggest") return;
+  const suggesting = message.type === "suggest";
 
   const {
     requestId,
@@ -87,40 +84,51 @@ self.addEventListener("message", async (event) => {
     locationMode,
     selectedTypes = [],
     maxResults = 120,
+    offset = 0,
+    caseSensitive = false,
   } = message;
 
   try {
     const entries = await loadLexicon(lexiconUrl, requestId);
     const scriptMode = greekQuery(queryRaw) ? "greek" : "beta";
     const needle = scriptMode === "greek"
-      ? normalizeGreek(queryRaw, ignoreMode)
+      ? normalizeGreek(queryRaw, ignoreMode, caseSensitive)
       : normalizeBeta(queryRaw, ignoreMode);
     const typeFilter = new Set(selectedTypes);
     const matches = [];
-    let overflow = false;
+    const seen = new Set();
+    const limit = suggesting ? 8 : Math.max(1, Math.min(120, Number(maxResults) || 120));
+    const start = suggesting ? 0 : Math.max(0, Math.floor(Number(offset) || 0));
+    let total = 0;
 
     for (const entry of entries) {
       if (!typeFilter.has(entry.t)) continue;
-      const field = fieldFor(entry, scriptMode, ignoreMode);
-      if (!matchLocation(field, needle, locationMode)) continue;
-      if (matches.length < maxResults) {
-        matches.push(entry);
+      const field = fieldFor(entry, scriptMode, ignoreMode, caseSensitive);
+      if (!matchLocation(field, needle, suggesting ? "beginning" : locationMode)) continue;
+      if (suggesting) {
+        const label = scriptMode === "greek" ? entry.u : entry.b;
+        if (!label || seen.has(label)) continue;
+        seen.add(label);
+        matches.push({ label, greek: entry.u || "", beta: entry.b || "" });
+        if (matches.length >= limit) break;
       } else {
-        overflow = true;
-        break;
+        if (total >= start && matches.length < limit) matches.push(entry);
+        total++;
       }
     }
 
     self.postMessage({
-      type: "result",
+      type: suggesting ? "suggestions" : "result",
       requestId,
       matches,
-      overflow,
+      total,
+      offset: start,
+      overflow: total > start + matches.length,
       scriptMode,
     });
   } catch (error) {
     self.postMessage({
-      type: "error",
+      type: suggesting ? "suggestion-error" : "error",
       requestId,
       message: String(error && error.message ? error.message : error),
     });

@@ -60,3 +60,46 @@ test('seed verifier accepts matching hash and rejects altered bytes', async () =
   manifest.seedCompressedBytes=4;
   await assert.rejects(vm.runInContext('verifySeed(bytes, manifest)',context),/μέγεθος/);
 });
+
+test('advanced search preserves spellings, distinguishes accents, and paginates', async () => {
+  let listener, output=[];
+  const entries = [
+    {t:'SUS',u:'λόγος',b:'LO/GOS'},
+    {t:'SUS',u:'λόγοι',b:'LO/GOI'},
+    {t:'SUS',u:'Λόγος',b:'*LO/GOS'},
+    {t:'SUS',u:'λογός',b:'LOGO/S'},
+    {t:'VER',u:'λέγω',b:'LE/GW'}
+  ];
+  const context={self:{postMessage:m=>output.push(m),addEventListener:(_,fn)=>listener=fn},fetch:async()=>({ok:true,json:async()=>({entries})})};
+  vm.runInNewContext(read('assets/js/search-worker.js'),context);
+  async function search(overrides) {
+    output=[];
+    await listener({data:{type:'search',requestId:1,lexiconUrl:'mock',queryRaw:'ΛΟΓΟΣ',ignoreMode:'all',locationMode:'exact',selectedTypes:['SUS'],...overrides}});
+    return output.find(m=>m.type==='result'||m.type==='suggestions');
+  }
+  assert.equal((await search({})).total,3);
+  assert.equal((await search({caseSensitive:true})).total,0);
+  assert.equal((await search({queryRaw:'λο\u0301γος',ignoreMode:'nothing'})).total,2);
+  assert.equal((await search({queryRaw:'λόγος',ignoreMode:'nothing',caseSensitive:true})).total,1);
+  assert.equal((await search({queryRaw:'λογοσ'})).total,3);
+  assert.equal((await search({queryRaw:'go/s',locationMode:'end',ignoreMode:'nothing'})).total,1);
+  const page=await search({queryRaw:'λογ',locationMode:'beginning',maxResults:2,offset:2});
+  assert.equal(page.total,4);
+  assert.equal(page.matches.length,2);
+  assert.equal(page.matches[0].u,'Λόγος');
+  const suggestions=await search({type:'suggest',queryRaw:'λογ',locationMode:'beginning'});
+  assert.equal(suggestions.matches.length,4);
+  assert.equal(suggestions.matches[0].label,'λόγος');
+});
+test('real lexicon schema and lemma searches', async () => {
+  const payload=JSON.parse(read('data/lexicon-index.json'));
+  assert.ok(Array.isArray(payload.entries));
+  assert.ok(payload.entries.length>20000);
+  assert.ok(payload.entries.every(e=>typeof e.t==='string' && typeof e.b==='string'));
+  let listener, output=[];
+  const context={self:{postMessage:m=>output.push(m),addEventListener:(_,fn)=>listener=fn},fetch:async()=>({ok:true,json:async()=>payload})};
+  vm.runInNewContext(read('assets/js/search-worker.js'),context);
+  await listener({data:{type:'search',requestId:1,lexiconUrl:'real',queryRaw:'λυω',ignoreMode:'all',locationMode:'exact',selectedTypes:['VER']}});
+  const result=output.find(m=>m.type==='result');
+  assert.ok(result && result.total>0);
+});

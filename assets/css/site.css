@@ -535,3 +535,8 @@ code{
   .progress-bar{transition:none}
   .progress.indeterminate .progress-bar{animation:none}
 }
+
+[hidden]{display:none!important}
+.suggestions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0 1rem}
+.suggestion{font:inherit;padding:.45rem .7rem;box-shadow:none}
+.case-option{display:flex;gap:.5rem;align-items:center;margin-top:.7rem}

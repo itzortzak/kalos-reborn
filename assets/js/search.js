@@ -23,6 +23,9 @@ const SEARCH_STATE = {
   pending: new Map(),
   requestId: 0,
   maxResults: 120,
+  suggestionId: 0,
+  suggestionTimer: null,
+  activeQuery: null,
   workerUrl: new URL("search-worker.js", SCRIPT_URL).href,
   lexiconUrl: new URL("../../data/lexicon-index.json", SCRIPT_URL).href,
 };
@@ -73,6 +76,8 @@ function clearResults() {
   const summary = document.getElementById("search-summary");
   if (results) results.innerHTML = "";
   if (summary) summary.textContent = "Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.";
+  document.getElementById("search-pages").hidden = true;
+  SEARCH_STATE.activeQuery = null;
   setBusy(false);
 }
 
@@ -91,6 +96,12 @@ function ensureWorker() {
   const worker = new Worker(SEARCH_STATE.workerUrl);
   worker.addEventListener("message", (event) => {
     const message = event.data || {};
+    if (message.type === "suggestions" || message.type === "suggestion-error") {
+      if (message.requestId === "suggest-" + SEARCH_STATE.suggestionId) {
+        renderSuggestions(message.type === "suggestions" ? message.matches : []);
+      }
+      return;
+    }
     const pending = SEARCH_STATE.pending.get(message.requestId);
 
     if (message.type === "status") {
@@ -114,6 +125,7 @@ function ensureWorker() {
     SEARCH_STATE.pending.clear();
     worker.terminate();
     SEARCH_STATE.worker = null;
+    closeSuggestions();
   });
 
   SEARCH_STATE.worker = worker;
@@ -145,11 +157,16 @@ function renderResults(message) {
   if (!summary || !results) return;
 
   const matches = Array.isArray(message.matches) ? message.matches : [];
-  const totalLabel = message.overflow
-    ? `Πάνω από ${SEARCH_STATE.maxResults} αποτελέσματα· εμφανίζονται τα πρώτα ${SEARCH_STATE.maxResults}.`
-    : `${matches.length} αποτέλεσμα${matches.length === 1 ? "" : "τα"}.`;
-
+  const total = message.total;
+  const offset = message.offset;
+  const totalLabel = total === 0 ? "0 αποτελέσματα." :
+    `${offset + 1}–${offset + matches.length} από ${total} ${total === 1 ? "αποτέλεσμα" : "αποτελέσματα"}.`;
   summary.textContent = `${totalLabel} Αναζήτηση σε ${message.scriptMode === "greek" ? "ελληνικό" : "Beta Code"} πεδίο.`;
+  const pages = document.getElementById("search-pages");
+  pages.hidden = total <= SEARCH_STATE.maxResults;
+  document.getElementById("search-prev").disabled = offset === 0;
+  document.getElementById("search-next").disabled = offset + matches.length >= total;
+  if (SEARCH_STATE.activeQuery) SEARCH_STATE.activeQuery.offset = offset;
   results.innerHTML = matches.map((entry) => `
     <article class="result-card">
       <div class="result-head">
@@ -168,25 +185,85 @@ function renderResults(message) {
   }
 }
 
-async function runSearch() {
+function readQuery() {
+  return {
+    queryRaw: document.getElementById("lexicon-query").value.trim(),
+    ignoreMode: document.getElementById("ignore-mode").value,
+    locationMode: document.getElementById("location-mode").value,
+    caseSensitive: document.getElementById("case-sensitive").checked,
+    selectedTypes: readSelectedTypes(),
+  };
+}
+
+function closeSuggestions() {
+  clearTimeout(SEARCH_STATE.suggestionTimer);
+  SEARCH_STATE.suggestionId++;
+  renderSuggestions([]);
+}
+
+function renderSuggestions(items) {
+  const box = document.getElementById("lexicon-suggestions");
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = !items.length;
+  for (const item of items) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button secondary suggestion";
+    button.textContent = item.label;
+    button.addEventListener("click", () => {
+      document.getElementById("lexicon-query").value = item.label;
+      document.getElementById("location-mode").value = "exact";
+      runSearch();
+      document.getElementById("lexicon-query").focus();
+    });
+    box.appendChild(button);
+  }
+}
+
+function scheduleSuggestions() {
+  closeSuggestions();
+  const payload = readQuery();
+  if (Array.from(payload.queryRaw).length < 2 || !payload.selectedTypes.length ||
+      document.getElementById("location-mode").value !== "beginning") return;
+  const id = "suggest-" + SEARCH_STATE.suggestionId;
+  SEARCH_STATE.suggestionTimer = setTimeout(() => {
+    try {
+      ensureWorker().postMessage({
+        type: "suggest", requestId: id, lexiconUrl: SEARCH_STATE.lexiconUrl, ...payload,
+      });
+    } catch (error) {
+      console.warn("Suggestions unavailable", error);
+    }
+  }, 250);
+}
+
+function invalidateResults() {
+  cancelPending();
+  SEARCH_STATE.requestId++;
+  clearResults();
+}
+
+async function runSearch(offset = 0) {
   const summary = document.getElementById("search-summary");
   const results = document.getElementById("search-results");
   const queryInput = document.getElementById("lexicon-query");
   if (!summary || !results || !queryInput) return;
 
-  const queryRaw = queryInput.value.trim();
-  if (!queryRaw) {
-    clearResults();
+  closeSuggestions();
+  const payload = offset > 0 && SEARCH_STATE.activeQuery ? SEARCH_STATE.activeQuery : readQuery();
+  if (!payload.queryRaw) {
+    invalidateResults();
     return;
   }
 
-  if (!readSelectedTypes().length) {
-    cancelPending();
-    SEARCH_STATE.requestId += 1;
-    clearResults();
+  if (!payload.selectedTypes.length) {
+    invalidateResults();
     summary.textContent = "Επιλέξτε τουλάχιστον ένα μέρος του λόγου.";
     return;
   }
+  SEARCH_STATE.activeQuery = { ...payload, offset };
+  document.getElementById("search-pages").hidden = true;
   summary.textContent = "Προετοιμασία αναζήτησης…";
   results.innerHTML = "";
   setBusy(true);
@@ -194,12 +271,7 @@ async function runSearch() {
   let activeRequestId = null;
 
   try {
-    const { requestId, promise } = searchInWorker({
-      queryRaw,
-      ignoreMode: document.getElementById("ignore-mode").value,
-      locationMode: document.getElementById("location-mode").value,
-      selectedTypes: readSelectedTypes(),
-    });
+    const { requestId, promise } = searchInWorker({ ...payload, offset });
     activeRequestId = requestId;
     const message = await promise;
     if (requestId !== SEARCH_STATE.requestId) return;
@@ -226,7 +298,34 @@ function initLexiconSearch() {
     runSearch();
   });
 
+  const input = document.getElementById("lexicon-query");
+  input.addEventListener("input", () => {
+    invalidateResults();
+    scheduleSuggestions();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeSuggestions();
+    if (event.key === "ArrowDown") {
+      const first = document.querySelector("#lexicon-suggestions button");
+      if (first) { event.preventDefault(); first.focus(); }
+    }
+  });
+  document.getElementById("lexicon-suggestions").addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { closeSuggestions(); input.focus(); }
+  });
+  form.addEventListener("change", (event) => {
+    if (event.target === input) return;
+    invalidateResults();
+    scheduleSuggestions();
+  });
+  document.getElementById("search-prev").addEventListener("click", () => {
+    if (SEARCH_STATE.activeQuery) runSearch(Math.max(0, SEARCH_STATE.activeQuery.offset - SEARCH_STATE.maxResults));
+  });
+  document.getElementById("search-next").addEventListener("click", () => {
+    if (SEARCH_STATE.activeQuery) runSearch(SEARCH_STATE.activeQuery.offset + SEARCH_STATE.maxResults);
+  });
   reset.addEventListener("click", () => {
+    closeSuggestions();
     cancelPending();
     SEARCH_STATE.requestId += 1;
     form.reset();

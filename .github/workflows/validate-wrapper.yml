@@ -15,4 +15,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: python3 -m zipfile -t runtime/runtime-seed.zip
       - run: node --test tests/wrapper.test.mjs

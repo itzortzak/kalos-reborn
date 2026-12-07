@@ -75,7 +75,7 @@
           <div class="search-controls">
             <div class="field">
               <label for="lexicon-query">Λήμμα ή τύπος</label>
-              <input id="lexicon-query" type="text" placeholder="π.χ. παιδεύω ή PAIDEU/W" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+              <input id="lexicon-query" type="text" placeholder="π.χ. παιδεύω ή PAIDEU/W" aria-describedby="suggestion-help" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
             </div>
             <div class="field">
               <label for="location-mode">Θέση συμβολοσειράς</label>
@@ -96,6 +96,9 @@
             </div>
           </div>
 
+          <p id="suggestion-help" class="small">Για αναζήτηση στην αρχή του λήμματος, εμφανίζονται έως οκτώ προτάσεις από δύο χαρακτήρες. Επιλέξτε με κλικ ή με ↓ και Enter.</p>
+          <div id="lexicon-suggestions" class="suggestions" role="group" aria-label="Προτεινόμενα λήμματα" hidden></div>
+          <label class="case-option"><input id="case-sensitive" type="checkbox"> Διάκριση κεφαλαίων και πεζών (ελληνική γραφή)</label>
           <fieldset class="checkbox-panel">
             <legend>Μέρη του λόγου</legend>
             <div class="checkbox-grid">
@@ -124,6 +127,10 @@
 
         <div id="search-summary" class="search-summary" role="status" aria-live="polite">Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
         <div id="search-results" class="results" aria-live="polite"></div>
+        <nav id="search-pages" class="search-actions" aria-label="Σελίδες αποτελεσμάτων" hidden>
+          <button id="search-prev" type="button" class="button secondary">Προηγούμενα</button>
+          <button id="search-next" type="button" class="button secondary">Επόμενα</button>
+        </nav>
       </div>
     </div>
   </section>
