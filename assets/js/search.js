@@ -180,6 +180,13 @@ async function runSearch() {
     return;
   }
 
+  if (!readSelectedTypes().length) {
+    cancelPending();
+    SEARCH_STATE.requestId += 1;
+    clearResults();
+    summary.textContent = "Επιλέξτε τουλάχιστον ένα μέρος του λόγου.";
+    return;
+  }
   summary.textContent = "Προετοιμασία αναζήτησης…";
   results.innerHTML = "";
   setBusy(true);

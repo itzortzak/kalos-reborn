@@ -68,7 +68,7 @@
     <div class="wrap">
       <span class="eyebrow">Quick lexical preview</span>
       <h2>Γρήγορη λεξικογραφική αναζήτηση</h2>
-      <p>Το πάνελ αυτό δεν αντικαθιστά την πλήρη εφαρμογή. Παρέχει, ωστόσο, άμεση πρόσβαση στο εξαγμένο λεξικό του Kalós με αναζήτηση σε ελληνικούς χαρακτήρες ή σε Beta Code, επιλογή θέσης συμβολοσειράς και διαφορετικές βαθμίδες ανοχής ως προς διακριτικά και ποσότητα φωνηέντων.</p>
+      <p>Η αναζήτηση αφορά λήμματα του εξαγόμενου ευρετηρίου και όχι πλήρη μορφολογική αναγνώριση κλιτών τύπων. Για τη μορφολογική ανάλυση χρησιμοποιήστε την πλήρη εφαρμογή. Παρέχει, ωστόσο, άμεση πρόσβαση στο εξαγμένο λεξικό του Kalós με αναζήτηση σε ελληνικούς χαρακτήρες ή σε Beta Code, επιλογή θέσης συμβολοσειράς και διαφορετικές βαθμίδες ανοχής ως προς διακριτικά και ποσότητα φωνηέντων.</p>
 
       <div class="panel search-shell">
         <form id="lexicon-search-form">
@@ -96,8 +96,8 @@
             </div>
           </div>
 
-          <div class="checkbox-panel">
-            <label>Μέρη του λόγου</label>
+          <fieldset class="checkbox-panel">
+            <legend>Μέρη του λόγου</legend>
             <div class="checkbox-grid">
               <label><input type="checkbox" name="pos" value="VER" checked> <span>Ρήματα (11772)</span></label>
               <label><input type="checkbox" name="pos" value="SUS" checked> <span>Ουσιαστικά (8274)</span></label>
@@ -113,7 +113,7 @@
               <label><input type="checkbox" name="pos" value="PREP" checked> <span>Προθέσεις (19)</span></label>
               <label><input type="checkbox" name="pos" value="INTERJ" checked> <span>Επιφωνήματα (19)</span></label>
             </div>
-          </div>
+          </fieldset>
 
           <div class="search-actions">
             <button class="button primary" type="submit">Αναζήτηση</button>
@@ -122,7 +122,7 @@
           </div>
         </form>
 
-        <div id="search-summary" class="search-summary">Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
+        <div id="search-summary" class="search-summary" role="status" aria-live="polite">Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.</div>
         <div id="search-results" class="results" aria-live="polite"></div>
       </div>
     </div>

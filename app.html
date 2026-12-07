@@ -32,9 +32,9 @@
           <h2>Τι κάνει αυτή η σελίδα</h2>
           <p>Εκκινεί το αυθεντικό <strong>Kalós 4.15</strong> μέσα στον browser, αλλά με ελαφρύτερη πρώτη φόρτωση. Η σελίδα δεν φορτώνει αυτόματα τον Java runtime. Όταν ζητηθεί η εκκίνηση, γίνεται μία μόνο λήψη συμπιεσμένου <em>runtime seed</em>, το οποίο εγκαθίσταται στο persistent storage του browser και επαναχρησιμοποιείται στις επόμενες συνεδρίες.</p>
           <div class="status-box">
-            <div class="status-line" id="status-line">Ανάγνωση manifest…</div>
+            <div class="status-line" id="status-line" role="status" aria-live="polite">Ανάγνωση manifest…</div>
             <div class="small" id="status-detail"></div>
-            <div class="progress" aria-hidden="true">
+            <div class="progress" role="progressbar" aria-label="Πρόοδος εγκατάστασης" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-bar" id="progress-bar"></div>
             </div>
           </div>
@@ -56,6 +56,8 @@
 
         <section class="app-card">
           <h2>Διάγνωση</h2>
+          <p class="small">Σε μικρή οθόνη προτιμήστε το <a href="index.html#lexicon">γρήγορο λεξικό</a>. Για το πλήρες περιβάλλον Swing συνιστάται μεγαλύτερη οθόνη.</p>
+          <p class="small"><a href="index.html#lexicon">Επιστροφή στο γρήγορο λεξικό</a></p>
           <div id="diagnostic" class="small">
             Το CheerpJ loader και το συμπιεσμένο runtime seed θα φορτωθούν μόνο όταν ζητηθεί η πλήρης εκκίνηση της εφαρμογής.
           </div>

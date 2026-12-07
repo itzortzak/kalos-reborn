@@ -100,7 +100,7 @@ self.addEventListener("message", async (event) => {
     let overflow = false;
 
     for (const entry of entries) {
-      if (typeFilter.size && !typeFilter.has(entry.t)) continue;
+      if (!typeFilter.has(entry.t)) continue;
       const field = fieldFor(entry, scriptMode, ignoreMode);
       if (!matchLocation(field, needle, locationMode)) continue;
       if (matches.length < maxResults) {
