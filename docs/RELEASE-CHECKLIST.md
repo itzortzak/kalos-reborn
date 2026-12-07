@@ -21,3 +21,7 @@
 The 2009 user guide explicitly names Esplugas and Díaz. Historical descriptions of free access do not grant redistribution rights. Obtain evidence of the original 4.15 license and permissions for its lexicon, archive, fonts and other bundled components. CheerpJ's official licensing documentation distinguishes eligible individual projects from institutional use, self-hosting and redistribution: https://cheerpj.com/docs/licensing.html . Check the actual intended deployment with the provider if institutional. Keep original files unchanged. Do not assign a new release/Zenodo archive containing third-party material before resolving this gate. A wrapper-only distribution without third-party payload would be a separate option; it requires design and permission decisions and would not provide the original full service by itself.
 
 No new release, deployment or license is authorized by this checklist.
+
+## Stage 10 handoff (7 December 2026)
+
+[Draft vR4 release notes](RELEASE-vR4-DRAFT.md). The optional live runtime workflow is technical validation only; the licensing gate remains separate. Current public release is vR3. No new tag, merge, release or deposit has been made.
