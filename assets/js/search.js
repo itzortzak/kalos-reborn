@@ -85,6 +85,7 @@ function cancelPending() {
   const error = new DOMException("Η προηγούμενη αναζήτηση αντικαταστάθηκε.", "AbortError");
   for (const pending of SEARCH_STATE.pending.values()) pending.reject(error);
   SEARCH_STATE.pending.clear();
+  SEARCH_STATE.worker?.postMessage({ type: "cancel", kind: "search" });
 }
 
 function ensureWorker() {
@@ -198,6 +199,7 @@ function readQuery() {
 function closeSuggestions() {
   clearTimeout(SEARCH_STATE.suggestionTimer);
   SEARCH_STATE.suggestionId++;
+  SEARCH_STATE.worker?.postMessage({ type: "cancel", kind: "suggest" });
   renderSuggestions([]);
 }
 
@@ -278,9 +280,10 @@ async function runSearch(offset = 0) {
     renderResults(message);
   } catch (error) {
     if (error && error.name === "AbortError") return;
+    if (activeRequestId !== null && activeRequestId !== SEARCH_STATE.requestId) return;
     console.error(error);
     summary.textContent = "Αποτυχία φόρτωσης ή αναζήτησης του λεξικού.";
-    results.innerHTML = `<div class="alert">Η λειτουργία αναζήτησης δεν μπόρεσε να ολοκληρωθεί. Δοκιμάστε ανανέωση της σελίδας.</div>`;
+    results.innerHTML = `<div class="alert">Η λειτουργία αναζήτησης δεν μπόρεσε να ολοκληρωθεί. Δοκιμάστε ξανά την αναζήτηση αφού ελέγξετε τη σύνδεσή σας.</div>`;
   } finally {
     if (activeRequestId === null || activeRequestId === SEARCH_STATE.requestId) {
       setBusy(false);

@@ -133,3 +133,62 @@ test('polytonic keyboard edits selected and preceding letters safely', () => {
   assert.equal(removed.end,2);
   assert.equal(removed.text,'');
 });
+
+test('worker caches are bounded, share pagination, and preserve result order', async () => {
+  const entries = Array.from({length:300},(_,i)=>({u:'λόγος'+i,b:'LOGOS'+i,t:'SUS',m:{en:['entry '+i]},un:'unused'}));
+  let listener, output=[],fetches=0;
+  const context=vm.createContext({self:{postMessage:m=>output.push(m),addEventListener:(_,fn)=>listener=fn},fetch:async()=>{fetches++;return {ok:true,json:async()=>({entries})};}});
+  vm.runInContext(read('assets/js/search-worker.js'),context);
+  async function run(overrides={}){
+    output=[];
+    await listener({data:{type:'search',requestId:1,lexiconUrl:'mock',queryRaw:'λογος',ignoreMode:'all',locationMode:'beginning',selectedTypes:['SUS'],...overrides}});
+    return output.find(m=>m.type==='result'||m.type==='suggestions');
+  }
+  const first=await run();
+  assert.equal(first.total,300);
+  assert.equal(first.matches.length,120);
+  assert.equal(first.matches[0].u,'λόγος0');
+  assert.equal(first.matches[0].un,undefined);
+  assert.equal(first.matches[0].m.en[0],'entry 0');
+  const second=await run({offset:120});
+  assert.equal(second.matches[0].u,'λόγος120');
+  assert.equal(vm.runInContext('LEXICON_STATE.dataset.results.size',context),1);
+  assert.equal(fetches,1);
+  for(let i=0;i<35;i++){
+    await run({queryRaw:'λογος'+i});
+    await run({type:'suggest',queryRaw:'λογος'+i});
+  }
+  for(const ignoreMode of ['all','nothing','longshort']) await run({ignoreMode});
+  assert.equal(vm.runInContext('LEXICON_STATE.dataset.fields.size',context),2);
+  assert.equal(vm.runInContext('LEXICON_STATE.dataset.results.size',context),6);
+  assert.equal(vm.runInContext('LEXICON_STATE.dataset.suggestions.size',context),24);
+  assert.equal((await run()).total,300);
+  assert.equal(fetches,1);
+  await run({lexiconUrl:'other'});
+  assert.equal(fetches,2);
+  assert.equal(vm.runInContext('LEXICON_STATE.dataset.results.size',context),1);
+});
+
+test('worker coalesces initial download, cancels outdated requests, and retries failures', async () => {
+  let listener, output=[],fetches=0,resolveFetch;
+  const context={self:{postMessage:m=>output.push(m),addEventListener:(_,fn)=>listener=fn},fetch:()=>{fetches++;return new Promise(resolve=>{resolveFetch=resolve;});}};
+  vm.runInNewContext(read('assets/js/search-worker.js'),context);
+  const payload={type:'search',lexiconUrl:'mock',queryRaw:'λυω',ignoreMode:'all',locationMode:'exact',selectedTypes:['VER']};
+  const old=listener({data:{...payload,requestId:1}});
+  const newer=listener({data:{...payload,requestId:2}});
+  assert.equal(fetches,1);
+  resolveFetch({ok:true,json:async()=>({entries:[{u:'λύω',b:'LU/W',t:'VER'}]})});
+  await Promise.all([old,newer]);
+  assert.deepEqual(output.filter(m=>m.type==='result').map(m=>m.requestId),[2]);
+  output=[];
+  const cancelled=listener({data:{...payload,lexiconUrl:'other',requestId:3}});
+  await listener({data:{type:'cancel',kind:'search'}});
+  resolveFetch({ok:false,status:503});
+  await cancelled;
+  assert.equal(output.filter(m=>m.type==='error').length,0);
+  const retry=listener({data:{...payload,lexiconUrl:'other',requestId:4}});
+  resolveFetch({ok:true,json:async()=>({entries:[{u:'λύω',b:'LU/W',t:'VER'}]})});
+  await retry;
+  assert.equal(output.find(m=>m.type==='result').total,1);
+  assert.equal(fetches,3);
+});
