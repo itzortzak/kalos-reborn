@@ -224,3 +224,11 @@ test('study workspace bounds local references, opts in to history and tolerates 
   api.save(storage,state);
   assert.equal(api.load(storage).history.length,0);
 });
+
+test('documentation and credits are present and linked', () => {
+  const page=read('index.html');
+  for(const name of ['Mariana Esplugas','Gonzalo Díaz','guide.html','Built with']) assert.ok(page.includes(name));
+  for(const p of ['guide.html','CITATION.cff','CHANGELOG.md','docs/PROVENANCE.md']) assert.ok(read(p).length>100);
+  assert.ok(read('docs/PROVENANCE.md').includes('103'));
+  assert.ok(read('app.html').includes('Built with'));
+});
