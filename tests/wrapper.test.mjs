@@ -5,7 +5,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import vm from 'node:vm';
 const read = (p) => readFileSync(new URL('../'+p, import.meta.url), 'utf8');
 test('scripts parse', () => {
-  for (const p of ['app-launcher.js','search.js','search-worker.js','polytonic-keyboard.js'])
+  for (const p of ['app-launcher.js','search.js','search-worker.js','polytonic-keyboard.js','study-tools.js'])
     new vm.Script(read('assets/js/'+p));
 });
 test('preserved seed matches existing manifest', () => {
@@ -191,4 +191,36 @@ test('worker coalesces initial download, cancels outdated requests, and retries 
   await retry;
   assert.equal(output.find(m=>m.type==='result').total,1);
   assert.equal(fetches,3);
+});
+
+test('study workspace bounds local references, opts in to history and tolerates blocked storage', () => {
+  const context={module:{exports:{}}};
+  vm.runInNewContext(read('assets/js/study-tools.js'),context);
+  const api=context.module.exports;
+  const state=api.sanitize(null);
+  api.addHistory(state,'λόγος');
+  assert.equal(state.history.length,0);
+  state.historyEnabled=true;
+  for(let i=0;i<30;i++)api.addHistory(state,'word'+i);
+  assert.equal(state.history.length,20);
+  api.addHistory(state,'word15');
+  assert.equal(state.history[0],'word15');
+  assert.equal(state.history.filter(s=>s==='word15').length,1);
+  const entry={u:'λόγος',b:'LO/GOS',t:'SUS',m:{en:['word'],fr:['mot']}};
+  assert.equal(api.toggleFavorite(state,entry),true);
+  assert.equal(state.favorites[0].m,undefined);
+  assert.equal(api.toggleFavorite(state,entry),false);
+  for(let i=0;i<110;i++)api.toggleFavorite(state,{u:'word'+i,b:'X'+i,t:'SUS'});
+  assert.equal(state.favorites.length,100);
+  assert.equal(api.entryText(entry,'fr').includes('FR: mot'),true);
+  assert.equal(api.entryText(entry,'fr').includes('EN:'),false);
+  assert.equal(api.save(null,state),false);
+  assert.equal(api.load(null).historyEnabled,false);
+  let serialized;
+  const storage={setItem:(_,v)=>serialized=v,getItem:()=>serialized};
+  assert.equal(api.save(storage,state),true);
+  assert.equal(api.load(storage).favorites.length,100);
+  state.historyEnabled=false;
+  api.save(storage,state);
+  assert.equal(api.load(storage).history.length,0);
 });

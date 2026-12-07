@@ -44,16 +44,16 @@ function meaningsMarkup(entry) {
   const rows = [];
   const meanings = entry && entry.m ? entry.m : {};
   if (Array.isArray(meanings.en) && meanings.en.length) {
-    rows.push(`<div><strong>EN</strong>: ${meanings.en.map(escapeHtml).join("; ")}</div>`);
+    rows.push(`<div data-language="en"><strong>EN</strong>: ${meanings.en.map(escapeHtml).join("; ")}</div>`);
   }
   if (Array.isArray(meanings.es) && meanings.es.length) {
-    rows.push(`<div><strong>ES</strong>: ${meanings.es.map(escapeHtml).join("; ")}</div>`);
+    rows.push(`<div data-language="es"><strong>ES</strong>: ${meanings.es.map(escapeHtml).join("; ")}</div>`);
   }
   if (Array.isArray(meanings.fr) && meanings.fr.length) {
-    rows.push(`<div><strong>FR</strong>: ${meanings.fr.map(escapeHtml).join("; ")}</div>`);
+    rows.push(`<div data-language="fr"><strong>FR</strong>: ${meanings.fr.map(escapeHtml).join("; ")}</div>`);
   }
   return rows.length
-    ? `<div class="meanings">${rows.join("")}</div>`
+    ? `<div class="meanings">${rows.join("")}<div class="small meaning-unavailable" hidden>Δεν υπάρχει καταχωρισμένη σημασία στην επιλεγμένη γλώσσα.</div></div>`
     : `<div class="small">Δεν υπάρχει καταχωρισμένη σημασία στο εξαγόμενο σύνολο.</div>`;
 }
 
@@ -78,6 +78,7 @@ function clearResults() {
   if (summary) summary.textContent = "Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.";
   document.getElementById("search-pages").hidden = true;
   SEARCH_STATE.activeQuery = null;
+  window.KalosStudy?.setRows([], []);
   setBusy(false);
 }
 
@@ -181,6 +182,7 @@ function renderResults(message) {
     </article>
   `).join("");
 
+  window.KalosStudy?.setRows(matches, [...results.querySelectorAll(".result-card")]);
   if (!matches.length) {
     results.innerHTML = `<div class="alert">Δεν βρέθηκαν αποτελέσματα. Δοκιμάστε άλλη θέση συμβολοσειράς, άλλη βαθμίδα ανοχής ή διαφορετικό σύνολο μερών του λόγου.</div>`;
   }
@@ -268,6 +270,7 @@ async function runSearch(offset = 0) {
   document.getElementById("search-pages").hidden = true;
   summary.textContent = "Προετοιμασία αναζήτησης…";
   results.innerHTML = "";
+  window.KalosStudy?.setRows([], []);
   setBusy(true);
 
   let activeRequestId = null;
@@ -278,6 +281,7 @@ async function runSearch(offset = 0) {
     const message = await promise;
     if (requestId !== SEARCH_STATE.requestId) return;
     renderResults(message);
+    if (offset === 0) window.KalosStudy?.record(payload.queryRaw);
   } catch (error) {
     if (error && error.name === "AbortError") return;
     if (activeRequestId !== null && activeRequestId !== SEARCH_STATE.requestId) return;
@@ -295,6 +299,13 @@ function initLexiconSearch() {
   const form = document.getElementById("lexicon-search-form");
   const reset = document.getElementById("lexicon-reset");
   if (!form || !reset) return;
+  if(window.KalosStudy) window.KalosStudy.search = () => runSearch();
+  for(const [id,checked] of [["pos-all",true],["pos-none",false]]){
+    document.getElementById(id).addEventListener("click",()=>{
+      document.querySelectorAll('input[name="pos"]').forEach(node=>{node.checked=checked;});
+      invalidateResults();scheduleSuggestions();
+    });
+  }
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();

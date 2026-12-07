@@ -19,13 +19,17 @@
         </a>
         <div class="app-toolbar-actions">
           <a class="button secondary" href="index.html">Αρχική</a>
-          <a class="button secondary" href="manual.html">Manual</a>
+          <a class="button secondary" href="manual.html">Εγχειρίδιο</a>
+          <a class="button secondary" href="index.html#lexicon">Λεξικό</a>
+          <button class="button secondary" type="button" id="expand-button" aria-pressed="false">Διευρυμένη προβολή</button>
+          <button class="button secondary" type="button" id="fullscreen-button" aria-pressed="false" hidden>Πλήρης οθόνη</button>
           <button class="button primary" type="button" id="launch-button">Εκκίνηση πλήρους Kalós</button>
           <button class="button ghost" type="button" id="reinstall-button">Καθαρή επανεγκατάσταση</button>
         </div>
       </div>
     </header>
 
+    <p id="view-status" class="small wrap" role="status" aria-live="polite"></p>
     <main class="app-main">
       <aside class="app-side">
         <section class="app-card">

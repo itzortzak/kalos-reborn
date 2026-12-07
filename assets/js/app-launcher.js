@@ -421,7 +421,40 @@ async function launchKalos(forceInstall = false) {
   setButtons({ launchDisabled: true, reinstallDisabled: true });
 }
 
+function initViewControls() {
+  const page = document.querySelector(".app-page");
+  const expand = document.getElementById("expand-button");
+  const fullscreen = document.getElementById("fullscreen-button");
+  const status = document.getElementById("view-status");
+  if (!page || !expand || !fullscreen || !status) return;
+  expand.addEventListener("click", () => {
+    const expanded = page.classList.toggle("expanded-view");
+    expand.setAttribute("aria-pressed", String(expanded));
+    expand.textContent = expanded ? "Εμφάνιση οδηγιών" : "Διευρυμένη προβολή";
+    status.textContent = expanded ? "Οι οδηγίες έχουν συμπτυχθεί. Μπορείτε να τις επαναφέρετε από τη γραμμή εργαλείων." : "";
+    window.dispatchEvent(new Event("resize"));
+  });
+  if (document.fullscreenEnabled && typeof page.requestFullscreen === "function") {
+    fullscreen.hidden = false;
+    fullscreen.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === page) await document.exitFullscreen();
+        else await page.requestFullscreen();
+      } catch {
+        status.textContent = "Η πλήρης οθόνη δεν είναι διαθέσιμη. Χρησιμοποιήστε τη διευρυμένη προβολή.";
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === page;
+      fullscreen.setAttribute("aria-pressed", String(active));
+      fullscreen.textContent = active ? "Έξοδος πλήρους οθόνης" : "Πλήρης οθόνη";
+      window.dispatchEvent(new Event("resize"));
+    });
+  }
+}
+
 async function initAppPage() {
+  initViewControls();
   const launchButton = document.getElementById("launch-button");
   const reinstallButton = document.getElementById("reinstall-button");
   if (!launchButton || !reinstallButton) return;
