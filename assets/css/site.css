@@ -574,3 +574,10 @@ html{scroll-padding-top:6rem}
 .app-page:fullscreen .app-main{width:calc(100% - 1rem)}
 .app-page.expanded-view #display{min-height:calc(100vh - 150px)}
 @media(max-width:760px){.site-header{position:relative}html{scroll-padding-top:1rem}.study-toolbar{grid-template-columns:1fr}.study-toolbar .study-actions{margin-top:0}.hero .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.stat-card{padding:.65rem}.stat-card strong{font-size:1.2rem}}
+
+/* Narrow screens, long lemmas and keyboard focus. */
+.search-controls>*,.grid-2>*,.hero-grid>*,.study-toolbar>*,.result-head>*,.app-main>*{min-width:0}
+.result-card,.study-list,.study-actions,.nav a{overflow-wrap:anywhere}
+.result-head{flex-wrap:wrap}
+.study-list button{white-space:normal;max-width:100%}
+@media(max-width:480px){.hero-actions,.search-actions{flex-wrap:wrap}.hero-actions .button,.search-actions .button{max-width:100%;white-space:normal}.keyboard-grid{grid-template-columns:repeat(auto-fit,minmax(2.4rem,1fr))}}

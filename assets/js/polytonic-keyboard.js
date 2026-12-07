@@ -74,6 +74,8 @@
       const button=document.createElement("button");
       button.type="button";button.className="keyboard-key";button.textContent=label;
       button.setAttribute("aria-label",name);
+      // Preserve the text selection on pointer activation; Tab/Enter remain available.
+      button.addEventListener("mousedown",event=>event.preventDefault());
       button.addEventListener("click",action);
       container.append(button);
       return button;

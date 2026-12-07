@@ -75,7 +75,7 @@ function clearResults() {
   const results = document.getElementById("search-results");
   const summary = document.getElementById("search-summary");
   if (results) results.innerHTML = "";
-  if (summary) summary.textContent = "Δώστε λήμμα ή τύπο σε ελληνικούς χαρακτήρες ή σε Beta Code.";
+  if (summary) summary.textContent = "Δώστε λήμμα σε ελληνικούς χαρακτήρες ή σε Beta Code.";
   document.getElementById("search-pages").hidden = true;
   SEARCH_STATE.activeQuery = null;
   window.KalosStudy?.setRows([], []);
@@ -313,11 +313,13 @@ function initLexiconSearch() {
   });
 
   const input = document.getElementById("lexicon-query");
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (event) => {
     invalidateResults();
-    scheduleSuggestions();
+    if (!event.isComposing) scheduleSuggestions();
   });
+  input.addEventListener("compositionend", scheduleSuggestions);
   input.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
     if (event.key === "Escape") closeSuggestions();
     if (event.key === "ArrowDown") {
       const first = document.querySelector("#lexicon-suggestions button");

@@ -42,7 +42,7 @@
     return result;
   }
   function entryText(entry,language) {
-    const lines=[entry.u||entry.b||"",entry.b||"",entry.t||""].filter(Boolean);
+    const lines=[...new Set([entry.u||entry.b||"",entry.b||"",entry.t||""].filter(Boolean))];
     for(const [lang,meanings] of Object.entries(visibleMeanings(entry,language)))lines.push(lang.toUpperCase()+": "+meanings.join("; "));
     return lines.join("\n");
   }
@@ -58,10 +58,14 @@
     let rows=[],rowButtons=[];
     function tell(message){status.textContent=message;}
     function persist(){if(!save(storage,state)){tell("Η τοπική αποθήκευση δεν είναι διαθέσιμη. Οι επιλογές ισχύουν μόνο μέχρι την ανανέωση.");return false;}return true;}
-    function search(query){
-      byId("lexicon-query").value=query;
+    function search(entry){
+      byId("lexicon-query").value=entry.u||entry.b;
       byId("location-mode").value="exact";
-      window.KalosStudy.closeStudyPanel?.();
+      byId("ignore-mode").value="nothing";
+      byId("case-sensitive").checked=Boolean(entry.u);
+      const filters=[...document.querySelectorAll('input[name="pos"]')];
+      const known=filters.some(node=>node.value===entry.t);
+      for(const node of filters)node.checked=!known||node.value===entry.t;
       window.KalosStudy.search?.();
       byId("lexicon-query").focus();
     }
@@ -69,10 +73,13 @@
       const b=document.createElement("button");b.type="button";b.className="button secondary study-small";b.textContent=label;b.addEventListener("click",fn);return b;
     }
     function refresh(){
+      const focused=document.activeElement;
+      const list=favorites.contains(focused)?favorites:history.contains(focused)?history:null;
+      const focusIndex=list?[...list.querySelectorAll("button")].indexOf(focused):-1;
       favorites.replaceChildren();history.replaceChildren();
       for(const entry of state.favorites){
         const li=document.createElement("li"),label=entry.u||entry.b;
-        li.append(button(label+" · "+entry.t,()=>search(label)));
+        li.append(button(label+" · "+entry.t,()=>search(entry)));
         const remove=button("Αφαίρεση",()=>{toggleFavorite(state,entry);persist();refresh();});
         remove.setAttribute("aria-label","Αφαίρεση "+label+" από τα αγαπημένα");li.append(remove);favorites.append(li);
       }
@@ -80,6 +87,9 @@
         const li=document.createElement("li");li.append(button(query,()=>{
           byId("lexicon-query").value=query;
           byId("location-mode").value="beginning";
+          byId("ignore-mode").value="all";
+          byId("case-sensitive").checked=false;
+          document.querySelectorAll('input[name="pos"]').forEach(node=>{node.checked=true;});
           window.KalosStudy.search?.();byId("lexicon-query").focus();
         }));history.append(li);
       }
@@ -87,6 +97,10 @@
       byId("history-empty").hidden=state.history.length>0;
       byId("history-empty").textContent=state.historyEnabled?"Δεν υπάρχουν αποθηκευμένες αναζητήσεις.":"Το ιστορικό είναι απενεργοποιημένο.";
       historyToggle.checked=state.historyEnabled;
+      if(list&&focusIndex>=0){
+        const buttons=list.querySelectorAll("button");
+        (buttons[Math.min(focusIndex,buttons.length-1)]||byId(list===favorites?"clear-favorites":"clear-history")).focus();
+      }
       for(const {button:b,entry} of rowButtons){
         const selected=state.favorites.some(e=>refKey(e)===refKey(entryRef(entry)));
         b.setAttribute("aria-pressed",String(selected));b.textContent=selected?"★ Αγαπημένο":"☆ Αγαπημένο";

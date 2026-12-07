@@ -18,3 +18,5 @@
 ## vR2 — 2026-04-22
 
 - See [release](https://github.com/itzortzak/kalos-reborn/releases/tag/vR2). Earlier history is retained in Git.
+
+<!-- Final pre-release checks: see docs/RELEASE-CHECKLIST.md. -->
