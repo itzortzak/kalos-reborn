@@ -1,6 +1,12 @@
 name: Live runtime smoke (optional)
 on:
   workflow_dispatch:
+  push:
+    branches: ['maintenance/kalos-wrapper-reliability']
+    paths:
+      - '.github/workflows/live-runtime-smoke.yml'
+      - 'playwright.live.config.mjs'
+      - 'tests/live/**'
 permissions:
   contents: read
 jobs:

@@ -23,7 +23,7 @@ Original Kalós: Mariana Esplugas and Gonzalo Díaz. Web preservation and access
 
 At the stage-10 review of commit e69b948fef284d403c0198916783f2ac76242381:
 - [Node and ZIP checks](https://github.com/itzortzak/kalos-reborn/actions/runs/47905432220): success.
-- [Browser matrix](https://github.com/itzortzak/kalos-reborn/actions/runs/47905432421): Chromium and Firefox succeeded; WebKit was still running when inspected. Consult the run for its final status.
+- [Browser matrix](https://github.com/itzortzak/kalos-reborn/actions/runs/47905432421): Chromium, Firefox and WebKit jobs all completed successfully. These results refer to the tested stage-9 commit, not the subsequent release-preparation commit.
 - The existing browser launcher tests block the CheerpJ CDN by design. They establish failure handling, not successful Swing execution.
 - A separate optional live smoke test has been added to check seed download, first installation, and entry into the Java launch path without mocking the CDN. It cannot certify morphological correctness or all Swing interactions.
 
